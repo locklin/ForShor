@@ -122,3 +122,8 @@ lean_lib «Balanced» where
   roots := #[`ForShor.ShorVerification.Implementation.Reference.Balanced.Main,
     `ForShor.ShorVerification.Implementation.Reference.Balanced.Proofs.Fault,
     `ForShor.ShorVerification.Implementation.Reference.Balanced.Proofs.Checks]
+
+-- Finite-precision amplitudes (Model/Precision/): Shor under truncation onto the grid
+-- `2^-b · ℤ[i]` after every gate. Not imported by anything; built on its own.
+lean_lib «Precision» where
+  roots := #[`ForShor.ShorVerification.Model.Precision.Truncation]
