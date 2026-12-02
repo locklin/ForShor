@@ -127,4 +127,5 @@ lean_lib «Balanced» where
 -- `2^-b · ℤ[i]` after every gate. Not imported by anything; built on its own.
 lean_lib «Precision» where
   roots := #[`ForShor.ShorVerification.Model.Precision.Truncation,
-    `ForShor.ShorVerification.Model.Precision.Relative]
+    `ForShor.ShorVerification.Model.Precision.Relative,
+    `ForShor.ShorVerification.Model.Precision.Lowered]

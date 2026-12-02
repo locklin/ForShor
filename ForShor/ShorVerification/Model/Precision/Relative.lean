@@ -225,8 +225,9 @@ theorem roundF_relErr (b : ℕ) (ψ : State) : ‖roundF b ψ - ψ‖ ≤ 2 / 2 
 /-! ## Measurement with an unnormalised state -/
 
 /-- A weighted outcome probability moves by at most `(‖φ‖ + ‖φ0‖) · ‖φ - φ0‖`. -/
-theorem probability_of_success_sub_le (T : ℕ → ℕ) (verify : ℕ → Bool) (x : Reg) (r Q : ℕ)
-    (C C0 : Gate) (ev ev0 : Gate → State → State) (ψ : State) :
+theorem probability_of_success_sub_le {Circ Circ0 : Type} (T : ℕ → ℕ) (verify : ℕ → Bool)
+    (x : Reg) (r Q : ℕ) (C : Circ) (C0 : Circ0) (ev : Circ → State → State)
+    (ev0 : Circ0 → State → State) (ψ : State) :
     |probability_of_success (qs := qs) ev T verify x r Q C ψ
         - probability_of_success (qs := qs) ev0 T verify x r Q C0 ψ|
       ≤ (‖ev C ψ‖ + ‖ev0 C0 ψ‖) * ‖ev C ψ - ev0 C0 ψ‖ := by
