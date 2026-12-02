@@ -42,7 +42,7 @@ below that grid after every gate.
 * It is a statement about this rounding rule. Round-to-nearest behaves differently:
   `2^-b / √2` rounds back up to `2^-b`, so the amplitudes stall at one grid unit while
   their number keeps doubling, and the norm grows like `2^(m/2 - b)`. The state then stops
-  being a probability distribution, which is a different failure.
+  being a probability distribution, which is a different failure (`Nearest.lean`).
 * The support bound alone does not make Shor fail. One good outcome `o ≈ j·Q/r` with
   `gcd(j, r) = 1` already gives `r` by continued fractions, so a grid state concentrated
   on that outcome would succeed. The failure needs the dynamics: rounding after each gate

@@ -1,8 +1,18 @@
 # Shor's algorithm with finite-precision amplitudes
 
-Branch `precision-floor`. Files: `ForShor/ShorVerification/Model/Precision/Truncation.lean` and `Relative.lean`.
+Files: `ForShor/ShorVerification/Model/Precision/`.
 
 Build: `lake build Precision`.
+
+| File | Topic |
+|---|---|
+| `Truncation.lean` | Absolute floor, rounding toward zero |
+| `Nearest.lean` | Absolute floor, rounding to nearest |
+| `Relative.lean` | Floating point, high-level circuit |
+| `Lowered.lean` | Floating point, lowered circuit at ForShor's gate count |
+| `Underflow.lean` | Floating point with a bounded exponent |
+
+Every theorem below depends only on the axioms `propext`, `Classical.choice` and `Quot.sound`. No file contains `sorry`.
 
 ## The question
 
@@ -12,92 +22,113 @@ The answer depends on the type of precision.
 
 | Precision model | Result in Lean | Bits for RSA-2048 |
 |---|---|---|
-| **Absolute floor.** Every amplitude goes to the grid `2^-b · ℤ[i]` after each gate. Values below one grid step are lost. | Success probability is **exactly 0** when the exponent register has more than `2b` qubits. | `b ≥ 2048` |
-| **Relative (floating point).** Every amplitude keeps `b` mantissa bits. The exponent is free. | Success probability is **at least half** of the exact bound. | `b = 25` at this circuit's gate count |
+| **Absolute floor, round toward zero.** Every amplitude goes to the grid `2^-b · ℤ[i]` after each gate. | Success probability is **exactly 0** when the exponent register has more than `2b` qubits. | `b ≥ 2048` |
+| **Absolute floor, round to nearest.** | The outcome probabilities add up to **more than 1** before the last gate, when the exponent register has more than `2b` qubits. | `b ≥ 2048` |
+| **Floating point.** Every amplitude keeps `b` mantissa bits. | Success probability is **at least half** of the exact bound. | `b = 25`, high-level gate count |
+| **Floating point, bounded exponent.** Values below `2^-E` become zero. | Success probability is **at least half** of the exact bound. | `b = 26` and `E ≈ 3100` (a 12-bit exponent field) |
+| **Floating point, lowered circuit.** One rounding per elementary gate. | Success probability is **at least a quarter** of the exact bound. | About `(2 + ε) · log₂ n` bits. No exact number, because ForShor does not count the gates at 2048 bits in Lean. |
 
-So "exact ℂ against finite bits" is the wrong split. The real split is absolute precision against relative precision. With an absolute floor of 500 bits, Shor stops at moduli of about 500 bits. With floating point, the number of bits grows only as `log₂` of the gate count.
+So "exact ℂ against finite bits" is the wrong split. The real split is absolute precision against relative precision. With an absolute floor of 500 bits, Shor stops at moduli of about 500 bits. With floating point, the number of bits grows only as `log₂` of the gate count, and the exponent needs only `log₂` of the number of qubits.
 
-## The model in both files
+## The common model
 
-Both files use the concrete model of `Model/Standard/`. A state is a finite sum of basis kets with complex coefficients.
+All files use the concrete model of `Model/Standard/`. A state is a finite sum of basis kets with complex coefficients.
 
-A rounded run applies the gate, then applies the rounding map. It does this after every gate. The constructor `seq` rounds after each half. The constructor `id` does not round. Every other constructor counts as one gate. This includes the high-level gates `QFT` and `idealCtrlModMul`.
+A rounded run applies a gate, then applies a rounding map. It does this after every gate.
 
-This rule is generous to the machine. A machine that splits these gates into elementary gates rounds more often.
+- In `Truncation`, `Nearest`, `Relative` and `Underflow`, the run uses the high-level `Gate` language. The constructor `seq` rounds after each half. The constructor `id` does not round. Every other constructor rounds once. This includes the high-level gates `QFT` and `idealCtrlModMul`. That rule is generous to the machine.
+- In `Lowered`, the run uses the lowered `LowGate` language. A gate with cost `w` in ForShor's cost model gets `w` roundings. So a machine rounds once per elementary gate.
 
-The Born rule reads probabilities from the rounded state as it is. The proof does not normalise that state again.
+The Born rule reads probabilities from the rounded state as it is. The proofs do not normalise that state again.
 
-## Part A: an absolute floor kills Shor (`Truncation.lean`)
+## Part A: absolute floor, round toward zero (`Truncation.lean`)
 
-### Definitions
+`truncR b x` moves `x` toward zero onto the grid `2^-b · ℤ`. `evalT b` is the rounded run.
 
-- `truncR b x` moves the real number `x` toward zero onto the grid `2^-b · ℤ`.
-- `truncC b` applies `truncR b` to the real part and to the imaginary part.
-- `roundState b` applies `truncC b` to every amplitude.
-- `evalT b` is the rounded run with `roundState b`.
+1. `evalT_H_reg_eq_zero`. Start a register of more than `2b` qubits at `|0…0⟩`. Apply the Hadamard layer `H_reg` with rounding after each Hadamard. The result is the zero vector. After `k` Hadamards, no amplitude part is larger than `2^(-k/2)`. Below one grid step, the truncation sets the amplitude to zero. Every gate maps zero to zero.
+2. `truncated_orderFindingIdeal_success_eq_zero` and `truncated_orderFindingApprox_success_eq_zero`. Both order-finding circuits start with `H_reg`. So both succeed with probability exactly `0` when the exponent register has more than `2b` qubits.
+3. `card_support_le_of_onGrid`. For every rounding rule, a unit vector with all amplitudes on the grid has at most `4^b` nonzero amplitudes.
 
-### Theorems
+Theorem 3 alone does not make Shor fail. One good outcome `o ≈ j·Q/r` with `gcd(j, r) = 1` gives the order `r`. A grid state that holds only that outcome would succeed. The failure comes from the dynamics of the real circuit.
 
-1. `evalT_H_reg_eq_zero`. Start a register of more than `2b` qubits at `|0…0⟩`. Apply the Hadamard layer `H_reg` with rounding after each Hadamard. The result is the zero vector.
-   - After `k` Hadamards, no amplitude is larger than `2^(-k/2)` in its real or imaginary part.
-   - When that bound falls below one grid step, the truncation sets every amplitude to zero.
-   - Every gate maps zero to zero, so the state stays zero for the rest of the circuit.
-2. `truncated_orderFindingIdeal_success_eq_zero` and `truncated_orderFindingApprox_success_eq_zero`. Both order-finding circuits in ForShor start with `H_reg` on the exponent register. So both succeed with probability exactly `0` when that register has more than `2b` qubits.
-3. `card_support_le_of_onGrid`. This result is true for every rounding rule. A unit vector with all amplitudes on the grid has at most `4^b` nonzero amplitudes.
+## Part B: absolute floor, round to nearest (`Nearest.lean`)
 
-A worked example at `N = 15`, `a = 2`, `b = 1` shows that the hypotheses can all be true together.
+`rnR b x` moves `x` to the nearest point of `2^-b · ℤ`.
 
-### Limits of Part A
+1. `cube_H_reg`. After the rounded Hadamard layer on `m` qubits, all `2^m` register states have the same real amplitude `c`, with `c ≥ 2^-b`. The value `c / √2` is more than half a grid step, so it rounds back up to at least one grid step.
+2. `norm_sq_before_IQFT_ge`. Next, the ideal circuit applies `X` and the exact modular multiplications. These gates are permutations of the basis. A permutation keeps a grid state on the grid, and the rounding does not change a grid state. So the squared norm of the state that enters the inverse QFT is at least `2^m / 4^b`.
+3. `outcome_mass_before_IQFT_gt_one`. When `m > 2b`, the outcome probabilities of the exponent register in that state add up to more than 1. The machine state is then not a probability distribution.
 
-- **The rounding rule matters.** Truncation toward zero sends small amplitudes to zero. Round-to-nearest behaves differently. The value `2^-b / √2` rounds back up to `2^-b`. The amplitudes then stay at one grid step while their number doubles at each Hadamard. The norm grows like `2^(m/2 - b)`, so the state stops being a probability distribution. That is a different failure. Lean does not prove it here.
-- **Theorem 3 alone does not make Shor fail.** One good outcome `o ≈ j·Q/r` with `gcd(j, r) = 1` gives the order `r` through continued fractions. A grid state that holds only that outcome would succeed. The failure comes from the dynamics of the real circuit, not from the support bound.
-- **The semiclassical circuit is not covered.** The circuit in `Implementation/Readout/` uses one recycled control qubit. Its data register still holds about `2^t` amplitudes of size `2^(-t/2)` after `t` rounds. The same mechanism probably applies, but Lean does not prove it.
+Lean does not prove a statement about the final success probability in this model. The inverse QFT and its rounding come after this point, and their effect on the norm is not bounded here.
 
-## Part B: floating point keeps Shor (`Relative.lean`)
+## Part C: floating point (`Relative.lean`)
 
-### Definitions
+A rounding `R` has relative error `ε` when `‖R ψ - ψ‖ ≤ ε · ‖ψ‖` for every state. `roundF b` keeps `b` mantissa bits per real and imaginary part, with no limit on the exponent.
 
-- A rounding `R` has relative error `ε` when `‖R ψ - ψ‖ ≤ ε · ‖ψ‖` for every state `ψ`.
-- `evalR R` is the rounded run with `R`. `nRound U` counts the rounding events in gate `U`.
-- `flR b x` scales `x` by a power of two into `[1/2, 1)`, truncates the result to `b` bits, and scales back. The exponent has no limit.
-- `roundF b` applies `flR b` to the real and imaginary part of every amplitude.
-
-### Theorems
-
-1. `evalR_dist`. After the rounded run of `U`, the state is within `((1 + ε)^nRound U - 1) · ‖ψ‖` of the exact state. Gates keep the norm, so the errors add. They do not multiply. `one_add_pow_sub_one_le` gives the simple form: the error is at most `2 · g · ε` while `g · ε ≤ 1/2`.
+1. `evalR_dist`. After `g` roundings, the state is within `((1 + ε)^g - 1) · ‖ψ‖` of the exact state. Gates keep the norm, so the errors add. They do not multiply. While `g · ε ≤ 1/2`, this is at most `2 · g · ε` (`one_add_pow_sub_one_le`).
 2. `roundF_relErr`. The map `roundF b` has relative error at most `2^(1-b)`.
-3. `rounded_orderFindingIdeal_success_ge`. Use any rounding with relative error `ε`. Let `m` be the number of exponent qubits and `D = (1 + ε)^(2m+2) - 1`. The ideal circuit then succeeds with probability at least `κ / log(log₂ N + 1) - D · (2 + D)`. The ideal circuit has at most `2m + 2` rounding events (`nRound_orderFindingIdeal_le`).
-4. `float_orderFindingIdeal_success_ge_half`. Use `b` mantissa bits. If `(2m + 2) · 2^(3-b) ≤ κ / (6 · log(log₂ N + 1))`, the success probability is at least `κ / (2 · log(log₂ N + 1))`. That is half of the exact bound in ForShor's `Shor_correct`.
+3. `rounded_orderFindingIdeal_success_ge`. Let `m` be the number of exponent qubits and `D = (1 + ε)^(2m+2) - 1`. The ideal circuit succeeds with probability at least `κ / log(log₂ N + 1) - D · (2 + D)`.
+4. `float_orderFindingIdeal_success_ge_half`. If `(2m + 2) · 2^(3-b) ≤ κ / (6 · log(log₂ N + 1))`, the success probability is at least half of the exact bound.
 
-### What the condition gives
+## Part D: floating point on the lowered circuit (`Lowered.lean`)
 
-The values below come from the condition in theorem 4. Python calculated them. Lean did not.
+`evalRL M R` runs the lowered circuit. After a gate of cost `w` in cost model `M`, it applies `R` `w` times.
 
-| Modulus size | Exponent qubits `m` | Mantissa bits `b` |
-|---|---|---|
-| 512 bits | 1025 | 23 |
-| 1024 bits | 2049 | 24 |
-| 2048 bits | 4097 | 25 |
+1. `evalRL_dist`. The rounded run is within `((1 + ε)^g - 1) · ‖ψ‖` of the exact run, where `g` is ForShor's gate count of the circuit.
+2. `rounded_lowered_success_ge`. Use the hypotheses of ForShor's `Shor_correct_approx_lowered` at the precision `shorPrecision`. The rounded run succeeds with probability at least `κ / (2 · log(log₂ N + 1)) - D · (2 + D)`, with `D = (1 + ε)^g - 1`.
+3. `float_lowered_success_ge_quarter`. If `g · 2^(3-b) ≤ κ / (6 · log(log₂ N + 1))`, the success probability is at least `κ / (4 · log(log₂ N + 1))`.
+4. `float_lowered_success_asymptotic`. ForShor proves `g ≤ C · n^(2+ε)` for an admissible policy. With that bound, the condition `C · n^(2+ε) · 2^(3-b) ≤ κ / (6 · log(log₂ N + 1))` is sufficient for every `n ≥ n₀`. So about `(2 + ε) · log₂ n + log₂ log₂ n + const` mantissa bits are enough.
 
-### Limits of Part B
+The constant `C` is not explicit. ForShor's `policy.json` says that its gate count at 2048 bits comes from Qualtran, not from Lean. So this part gives no number for RSA-2048.
 
-- **Gate count.** The count `2m + 2` treats each modular multiplication and the QFT as one gate. A real machine runs elementary gates. Theorem 1 is true for every `Gate`, so a finer circuit gets the same bound with a larger `g`. For example, `10^11` elementary gates would need about 49 bits by the same formula. That number is an estimate. The lowered `LowGate` language has its own evaluator, and these files do not cover it.
-- **Exponent range.** The model lets the exponent grow without limit. The smallest amplitude in the circuit is about `2^(-m/2)`, so an exponent field of about `log₂ m` bits is probably sufficient. That is about 12 bits for RSA-2048. Lean does not prove this bound.
+## Part E: floating point with a bounded exponent (`Underflow.lean`)
+
+`flE b E x` keeps `b` mantissa bits. It sets `x` to zero when `|x| < 2^-E`.
+
+Underflow is an absolute error. Over a state with `s` nonzero amplitudes, it adds up to about `2^-E · √s`. So the proof needs a bound on `s`.
+
+1. `roundE_err`. Let `φ` agree with the input outside a qubit set `Q`. Then `‖roundE b E φ - φ‖ ≤ 4 · 2^-b · ‖φ‖ + 2 · 2^-E · √(2^|Q|)`.
+2. `localGate_orderFindingIdeal`. Every gate of the ideal circuit changes only qubits of the exponent register and the data register. For the inverse QFT, an inner-product argument gives this without the inverse matrix. So every state in the run has at most `2^(m+n)` nonzero amplitudes, with `n` the width of the data register.
+3. `evalR_dist_local`. Errors of the form `ε · ‖φ‖ + δ` add up over `g` roundings to at most `((1 + ε)^g - 1) · ‖ψ‖ + g · (1 + ε)^g · δ`.
+4. `underflow_orderFindingIdeal_success_ge_half`. Let `g = 2m + 2` and `L = log(log₂ N + 1)`. If `2g · 4 · 2^-b ≤ κ / (12 L)` and `2g · 2 · 2^-E · √(2^(m+n)) ≤ κ / (12 L)`, the success probability is at least half of the exact bound.
+
+So the exponent floor must be about `E ≈ (m + n)/2 + log₂ g + 10`. The exponent field must hold numbers up to `E`, which takes about `log₂ E` bits.
+
+## The numbers
+
+Python calculated these values from the conditions above. Lean did not. An `n`-bit modulus has `m = 2n + 1` exponent qubits and `n + 1` data qubits.
+
+| Modulus | `b` (Part C) | `b` (Part E) | `E` (Part E) | Exponent field |
+|---|---|---|---|---|
+| 512 bits | 23 | 24 | 792 | 10 bits |
+| 1024 bits | 24 | 25 | 1561 | 11 bits |
+| 2048 bits | 25 | 26 | 3098 | 12 bits |
+
+## Open: the semiclassical circuit
+
+ForShor also proves the semiclassical circuit of `Implementation/Readout/`. It uses one recycled control qubit, mid-circuit measurements and a separate language, `MGate`. The branches of a run are not normalised again after a measurement.
+
+No file here treats this circuit. A sketch of the expected result follows. Lean does not prove it.
+
+- While the values `a^e mod N` in the data register stay distinct, each round sends the data register to twice as many basis states. The two Hadamards on the control qubit then divide each amplitude by 2. So truncation toward zero probably kills every branch after about `b` rounds. That is faster than the coherent circuit.
+- When the order `r` is small, the data register holds at most `r` values. The amplitudes then need not shrink, and the run can probably survive the floor.
+
+A proof needs a rounded evaluator for `MGate` and number theory about the orbit of `a` modulo `N`. That is a larger project than Parts A to E.
 
 ## Relation to known results
 
 These notes come from memory. Check them against the papers before you cite them.
 
-- Bernstein and Vazirani (1997) showed that `O(log T)` bits per gate are sufficient for a circuit of `T` gates. Part B is a result of this type for ForShor's circuit.
+- Bernstein and Vazirani (1997) showed that `O(log T)` bits per gate are sufficient for a circuit of `T` gates. Parts C to E are results of this type for ForShor's circuits.
 - Coppersmith (1994) showed that an approximate QFT, which drops very small rotations, is sufficient for Shor.
 - Adleman, DeMarrais and Huang (1997) showed that rational or algebraic amplitudes give the same power as complex amplitudes.
-- Tim Palmer's "rational quantum mechanics" (invariant set theory) puts a limit on the precision of amplitudes. As far as I know, it predicts a limit on the size of quantum computers. Part A gives the threshold for one model of that type.
+- Tim Palmer's "rational quantum mechanics" (invariant set theory) puts a limit on the precision of amplitudes. As far as I know, it predicts a limit on the size of quantum computers. Parts A and B give the threshold for two models of that type.
 
 ForShor's own `Shor_correct_approx_lowered` is also a precision result of the relative type. It uses about 105 extra work bits at 2048 bits.
 
 ## Possible next steps
 
-1. A rounded evaluator for the `LowGate` language. This would replace the 49-bit estimate with a proof at the elementary-gate count.
-2. A proof that about `log₂ m` exponent bits are sufficient.
-3. The round-to-nearest model for Part A.
-4. The semiclassical circuit for Part A.
+1. The semiclassical circuit (see above).
+2. A bounded exponent on the lowered circuit. This needs Part E's locality argument for every `LowGate`.
+3. A statement about the final success probability with round-to-nearest.
+4. An exact gate count at 2048 bits in Lean. This would turn Part D into a number.

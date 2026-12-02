@@ -37,11 +37,11 @@ gate, as in floating point, costs only about `log₂` of the gate count in bits.
 * The count `2m + 2` treats the high-level gates `idealCtrlModMul` and `QFT` as one gate
   each. `evalR_dist` holds for any `Gate`, so a circuit written with finer gates gets the
   same bound with its own `nRound`. A decomposition into `n^(2+ε)` elementary gates
-  needs about `2 log₂ n` more bits. The lowered `LowGate` language has its own evaluator
-  and is not covered here.
+  needs about `2 log₂ n` more bits. `Lowered.lean` proves this for the lowered `LowGate`
+  circuit at ForShor's own gate count.
 * The exponent is unbounded. The smallest amplitude in Shor's circuit is about
   `2^(-m/2)`, so the exponent field needs about `log₂ m` bits, e.g. 12 bits for
-  RSA-2048.
+  RSA-2048. `Underflow.lean` proves a bound with a fixed exponent floor.
 * Probabilities are read with the Born rule on the unnormalised rounded state, the same
   convention as `Truncation.lean`.
 -/
