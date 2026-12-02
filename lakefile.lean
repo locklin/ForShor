@@ -128,4 +128,5 @@ lean_lib «Balanced» where
 lean_lib «Precision» where
   roots := #[`ForShor.ShorVerification.Model.Precision.Truncation,
     `ForShor.ShorVerification.Model.Precision.Relative,
-    `ForShor.ShorVerification.Model.Precision.Lowered]
+    `ForShor.ShorVerification.Model.Precision.Lowered,
+    `ForShor.ShorVerification.Model.Precision.Nearest]
