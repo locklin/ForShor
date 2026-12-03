@@ -22,14 +22,18 @@ state does not vanish. It grows.
 * `outcome_mass_before_IQFT_ge`: the outcome probabilities of the exponent register in
   that state add up to at least `2^m / 4^b`. For `m > 2b` this is more than `1`, so the
   machine state is not a probability distribution.
+* `beforeIQFT_eq_smul`: more exactly, the state that enters the inverse QFT is
+  `λ = c · √2^m` times the exact state at that point.
+* `evalR_nearest_orderFindingIdeal`: so the whole rounded run equals the exact run,
+  multiplied by `λ`, and then rounded once to the nearest grid point.
 
 ## What this does NOT show
 
-The inverse QFT and its rounding come after this point. Rounding to nearest can change
-the norm by up to about `2^-b` times the square root of the support size, and this file
-does not bound that. So it does not prove a statement about the final success
-probability. It shows that the machine leaves the set of physical states before the last
-gate.
+The last rounding moves each amplitude by up to half a grid step. The output of the inverse
+QFT can have up to `2^m · r` nonzero amplitudes, so a bound from the norm alone is about
+`√r` times larger than the state, and says nothing. A statement about the final success
+probability needs the size of each amplitude of the exact output (the Fourier peaks),
+not only the norm. This file does not do that.
 -/
 
 namespace Shor
@@ -375,6 +379,159 @@ theorem outcome_mass_before_IQFT_gt_one (b a N : ℕ) (x y : ExtReg) (b0 : Model
   exact pow_lt_pow_right₀ (by norm_num) hx
 
 #print axioms outcome_mass_before_IQFT_gt_one
+
+/-! ## The rounded run is a multiple of the exact run
+
+The exact Hadamard layer gives the value `2^(-m/2)` on the same cube on which the rounded
+layer gives `c`. Permutations act the same on both, and on a grid state rounding does
+nothing. So up to the inverse QFT, the rounded state is `λ = c · √2^m` times the exact
+one. The whole run is therefore: run the exact circuit, multiply by `λ`, round once. -/
+
+theorem evalR_id (U : Gate) (ψ : State) : evalR id U ψ = evalG U ψ := by
+  induction U generalizing ψ <;> simp_all [evalR, evalG]
+
+/-- One exact Hadamard on a fresh qubit. -/
+theorem cube_step_exact {b0 : ModelBasis} {S : ℕ → Prop} {c : ℝ} {ψ : State}
+    (h : Cube b0 S c ψ) {q : ℕ} (hq : ¬ S q) (hb : b0 q = false) :
+    Cube b0 (fun q' => q' = q ∨ S q') (c / Real.sqrt 2) (evalG (Gate.H q) ψ) := by
+  intro γ
+  rw [hadamard_apply_of_fresh q (h.fresh hq hb) γ, h]
+  have hiff : (∀ q', ¬ S q' → Function.update γ q false q' = b0 q')
+      ↔ (∀ q', ¬ (q' = q ∨ S q') → γ q' = b0 q') := by
+    constructor
+    · intro h' q' hq'
+      push Not at hq'
+      have := h' q' hq'.2
+      rwa [Function.update_of_ne hq'.1] at this
+    · intro h' q' hq'
+      by_cases hqq : q' = q
+      · subst hqq
+        rw [Function.update_self, hb]
+      · rw [Function.update_of_ne hqq]
+        exact h' q' (by push Not; exact ⟨hqq, hq'⟩)
+  rw [propext hiff]
+  split_ifs
+  · push_cast
+    ring
+  · simp
+
+theorem cube_chain_exact (b0 : ModelBasis) :
+    ∀ (l : List ℕ) (S : ℕ → Prop) (c : ℝ) (ψ : State), l.Nodup →
+      (∀ q ∈ l, ¬ S q ∧ b0 q = false) → Cube b0 S c ψ →
+      Cube b0 (fun q => q ∈ l ∨ S q) (c / Real.sqrt 2 ^ l.length)
+        (l.foldl (fun φ q => evalR id (Gate.H q) φ) ψ)
+  | [], S, c, ψ, _, _, h => by
+      simpa using h.congr (by simp)
+  | q :: l, S, c, ψ, hnd, hl, h => by
+      rw [List.foldl_cons]
+      have hq := hl q (by simp)
+      have hstep : Cube b0 (fun q' => q' = q ∨ S q') (c / Real.sqrt 2)
+          (evalR id (Gate.H q) ψ) := by
+        rw [evalR_id]
+        exact cube_step_exact h hq.1 hq.2
+      have hqnot : q ∉ l := (List.nodup_cons.mp hnd).1
+      have hc := cube_chain_exact b0 l _ _ _ (List.nodup_cons.mp hnd).2
+        (fun q' hq' => ⟨by
+            rintro (rfl | hS)
+            · exact hqnot hq'
+            · exact (hl q' (by simp [hq'])).1 hS,
+          (hl q' (by simp [hq'])).2⟩) hstep
+      have hv : c / Real.sqrt 2 / Real.sqrt 2 ^ l.length
+          = c / Real.sqrt 2 ^ (q :: l).length := by
+        rw [List.length_cons, pow_succ, div_div, mul_comm]
+      rw [hv] at hc
+      exact hc.congr fun q' => by simp only [List.mem_cons]; tauto
+
+/-- **The exact Hadamard layer** is the cube with value `1/√2^m`. -/
+theorem cube_H_reg_exact (x : Reg) (b0 : ModelBasis) (hb0 : mToNat x b0 = 0) :
+    Cube b0 (fun q => q ∈ x.qubits) (1 / Real.sqrt 2 ^ regSize x)
+      (evalG (H_reg x) (ket b0)) := by
+  rw [← evalR_id]
+  unfold H_reg regQubits
+  rw [evalR_foldl_H]
+  have h := cube_chain_exact b0 x.qubits.reverse (fun _ => False) 1 (ket b0)
+    (List.nodup_reverse.mpr x.nodup)
+    (fun q hq => ⟨id, bit_eq_false_of_mToNat_eq_zero hb0 (List.mem_reverse.mp hq)⟩)
+    (cube_ket b0)
+  rw [List.length_reverse] at h
+  exact h.congr fun q => by simp
+
+/-- Two cubes on the same qubits are multiples of each other. -/
+theorem Cube.eq_smul {b0 : ModelBasis} {S : ℕ → Prop} {c d : ℝ} {ψ φ : State}
+    (hψ : Cube b0 S c ψ) (hφ : Cube b0 S d φ) (hd : d ≠ 0) :
+    ψ = ((c / d : ℝ) : ℂ) • φ := by
+  ext β
+  rw [Finsupp.smul_apply, hψ, hφ]
+  split_ifs
+  · rw [smul_eq_mul, ← Complex.ofReal_mul, div_mul_cancel₀ c hd]
+  · simp
+
+/-- On a grid state, the rounded run of a permutation gate is the exact run. -/
+theorem PermGate.evalR_eq {b : ℕ} {U : Gate} (hU : PermGate U) :
+    ∀ ψ : State, OnGrid b ψ → Precision.evalR (roundN b) U ψ = evalG U ψ := by
+  induction hU with
+  | id => exact fun ψ _ => rfl
+  | @seq U V hU' _ ihU ihV =>
+      intro ψ h
+      show Precision.evalR (roundN b) V (Precision.evalR (roundN b) U ψ)
+        = evalG V (evalG U ψ)
+      have hg := (hU'.evalR ψ h).1
+      rw [ihU ψ h] at hg ⊢
+      exact ihV _ hg
+  | X q =>
+      intro ψ h
+      exact roundN_of_onGrid (h.permLift _)
+  | mul c N data ctrl =>
+      intro ψ h
+      exact roundN_of_onGrid (h.permLift _)
+
+/-- The exact state that enters the inverse QFT. -/
+noncomputable def idealBeforeIQFT (a N : ℕ) (x y : ExtReg) (b0 : ModelBasis) : State :=
+  evalG (modExpIdeal' qs a N x.active y.active)
+    (evalG (initY1 y.active) (evalG (H_reg x.active) (ket b0)))
+
+/-- **Before the inverse QFT, the rounded state is `λ` times the exact one**, with
+`λ = c · √2^m` and `c ≥ 2^-b` the value that the rounded Hadamard layer reaches. -/
+theorem beforeIQFT_eq_smul (b a N : ℕ) (x y : ExtReg) (b0 : ModelBasis)
+    (hb0 : mToNat x.active b0 = 0) :
+    ∃ c : ℝ, 1 / 2 ^ b ≤ c ∧
+      beforeIQFT b a N x y b0
+        = ((c * Real.sqrt 2 ^ regSize x.active : ℝ) : ℂ) • idealBeforeIQFT a N x y b0 := by
+  obtain ⟨c, hc, hg, hcube⟩ := cube_H_reg b x.active b0 hb0
+  refine ⟨c, hc, ?_⟩
+  set φ := evalR (roundN b) (H_reg x.active) (ket b0)
+  set lam : ℝ := c * Real.sqrt 2 ^ regSize x.active
+  have hd : (1 / Real.sqrt 2 ^ regSize x.active) ≠ 0 := by positivity
+  have hφ : φ = (lam : ℂ) • evalG (H_reg x.active) (ket b0) := by
+    rw [hcube.eq_smul (cube_H_reg_exact x.active b0 hb0) hd]
+    congr 2
+    simp only [lam]
+    field_simp
+  have hgrid : OnGrid b φ := cube_onGrid hcube hg
+  have h1 := (permGate_initY1 y.active).evalR_eq φ hgrid
+  have hgrid1 : OnGrid b (evalG (initY1 y.active) φ) := by
+    rw [← h1]
+    exact ((permGate_initY1 y.active).evalR φ hgrid).1
+  have h2 := (permGate_modExpIdealSteps a N y.active 0 x.active.qubits).evalR_eq _ hgrid1
+  unfold beforeIQFT idealBeforeIQFT modExpIdeal'
+  rw [h1, h2, hφ, map_smul, map_smul]
+
+/-- **The whole round-to-nearest run.** It equals the exact run, multiplied by
+`λ = c · √2^m` with `c ≥ 2^-b`, and then rounded once. -/
+theorem evalR_nearest_orderFindingIdeal (b a N : ℕ) (x y : ExtReg) (b0 : ModelBasis)
+    (hb0 : mToNat x.active b0 = 0) :
+    ∃ c : ℝ, 1 / 2 ^ b ≤ c ∧
+      evalR (roundN b) (orderFindingIdeal qs a N x y) (ket b0)
+        = roundN b (((c * Real.sqrt 2 ^ regSize x.active : ℝ) : ℂ)
+            • evalG (orderFindingIdeal qs a N x y) (ket b0)) := by
+  obtain ⟨c, hc, heq⟩ := beforeIQFT_eq_smul b a N x y b0 hb0
+  refine ⟨c, hc, ?_⟩
+  rw [evalR_orderFindingIdeal, heq]
+  show roundN b (evalG (IQFT x) (_ • idealBeforeIQFT a N x y b0)) = _
+  rw [map_smul]
+  rfl
+
+#print axioms evalR_nearest_orderFindingIdeal
 
 end Precision
 end Model

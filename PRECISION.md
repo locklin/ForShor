@@ -59,7 +59,12 @@ Theorem 3 alone does not make Shor fail. One good outcome `o ≈ j·Q/r` with `g
 2. `norm_sq_before_IQFT_ge`. Next, the ideal circuit applies `X` and the exact modular multiplications. These gates are permutations of the basis. A permutation keeps a grid state on the grid, and the rounding does not change a grid state. So the squared norm of the state that enters the inverse QFT is at least `2^m / 4^b`.
 3. `outcome_mass_before_IQFT_gt_one`. When `m > 2b`, the outcome probabilities of the exponent register in that state add up to more than 1. The machine state is then not a probability distribution.
 
-Lean does not prove a statement about the final success probability in this model. The inverse QFT and its rounding come after this point, and their effect on the norm is not bounded here.
+4. `beforeIQFT_eq_smul`. More exactly, the state that enters the inverse QFT is `λ = c · √2^m` times the exact state at that point.
+5. `evalR_nearest_orderFindingIdeal`. So the whole rounded run equals the exact run, multiplied by `λ`, and then rounded once to the nearest grid point.
+
+Lean does not prove a statement about the final success probability in this model. The last rounding moves each amplitude by up to half a grid step. The exact output can have up to `2^m · r` nonzero amplitudes, so a bound from the norm alone is about `√r` times larger than the state.
+
+A sketch follows. Lean does not prove it. In the exact output, a peak amplitude is about `1/r`. Multiplied by `λ`, it is about `c · 2^(m/2) / r`, which is at least about one grid step because `2^(m/2) > r`. So the peaks probably survive the last rounding, with a relative error of up to about `r / (2N)`. Most other amplitudes are smaller than half a grid step and round to zero. If this sketch is correct, round-to-nearest does not destroy the peaks. It multiplies all probabilities by about `λ²` and changes the peaks by a moderate amount.
 
 ## Part C: floating point (`Relative.lean`)
 
@@ -130,5 +135,5 @@ ForShor's own `Shor_correct_approx_lowered` is also a precision result of the re
 
 1. The semiclassical circuit (see above).
 2. A bounded exponent on the lowered circuit. This needs Part E's locality argument for every `LowGate`.
-3. A statement about the final success probability with round-to-nearest.
+3. A statement about the final success probability with round-to-nearest. This needs the size of each Fourier peak of the exact output, from ForShor's estimates in `Shor_correct`.
 4. An exact gate count at 2048 bits in Lean. This would turn Part D into a number.
