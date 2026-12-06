@@ -12,6 +12,7 @@ Build: `lake build Precision`.
 | `Lowered.lean` | Floating point, lowered circuit at ForShor's gate count |
 | `Underflow.lean` | Floating point with a bounded exponent |
 | `Exact.lean` | Exact arithmetic in a countable field |
+| `ExactRun.lean` | The field that the final state of Shor needs |
 
 Every theorem below depends only on the axioms `propext`, `Classical.choice` and `Quot.sound`. No file contains `sorry`.
 
@@ -110,6 +111,12 @@ Every angle in ForShor is a rational multiple of `π`, so every phase is a root 
 3. `hadamard_not_gaussian_rational`. The amplitude `1/√2` of `H|0⟩` is not of the form `a + c·i` with rational `a` and `c`. So `ℚ` and `ℚ(i)` are not enough for the exact gates.
 4. `sqrt_two_mem_of_hadamard` and `omega_mem_of_qft`. A field that holds the amplitudes of `H|0⟩` contains `√2`. A field that holds the amplitudes of the `w`-qubit QFT of `|1⟩` contains `ω(2^w) = exp(2πi/2^w)`.
 5. `orderFindingIdeal_cyclotomic`. With `m ≥ 3` exponent qubits, every amplitude of the exact ideal run lies in the cyclotomic field `ℚ(ω(2^m))`. The proof writes `√2` as `ω(8) + ω(8)⁻¹`. By item 4, the exact inverse QFT on `m` qubits needs `ω(2^m)`, so this field is the smallest one for that gate.
+6. `final_amplitude` (`ExactRun.lean`). At exponent outcome `o` and data value `s`, the amplitude of the exact final state is `(1/2^m) · Σ conj(ω(2^m))^(o·t)`, over the `t < 2^m` with `a^t mod N = s`.
+7. `final_state_needs_omega` and `final_state_field` (`ExactRun.lean`). Let the order `r` not divide `2^m`. Then every field that holds the amplitudes of the exact final state contains `ω(2^m)`. With item 5, the final state of Shor needs exactly the field `ℚ(ω(2^m))`. This is a statement about the computation, not only about the gate.
+
+The proof of item 7 compares two amplitudes at outcome `1`, for data values `a^k mod N` and `a^(k+1) mod N`. Both are geometric sums over one residue class modulo `r`. When the two classes have the same number of terms, the ratio of the amplitudes is `ω(2^m)⁻¹`. The geometric sum is not zero because `r` does not divide `2^m`. One of `k = 0` and `k = 1` always gives classes of equal size.
+
+When `r` is a power of two, the amplitude at outcome `1` is zero, and the argument fails. The final state then possibly lives in a smaller field. Lean does not treat that case.
 
 ### The cost of exactness
 

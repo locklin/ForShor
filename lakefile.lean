@@ -131,4 +131,5 @@ lean_lib «Precision» where
     `ForShor.ShorVerification.Model.Precision.Lowered,
     `ForShor.ShorVerification.Model.Precision.Nearest,
     `ForShor.ShorVerification.Model.Precision.Underflow,
-    `ForShor.ShorVerification.Model.Precision.Exact]
+    `ForShor.ShorVerification.Model.Precision.Exact,
+    `ForShor.ShorVerification.Model.Precision.ExactRun]
