@@ -27,10 +27,10 @@ The answer depends on the type of precision.
 | **Absolute floor, round to nearest.** | The outcome probabilities add up to **more than 1** before the last gate, when the exponent register has more than `2b` qubits. | `b ≥ 2048` |
 | **Floating point.** Every amplitude keeps `b` mantissa bits. | Success probability is **at least half** of the exact bound. | `b = 25`, high-level gate count |
 | **Floating point, bounded exponent.** Values below `2^-E` become zero. | Success probability is **at least half** of the exact bound. | `b = 26` and `E ≈ 3100` (a 12-bit exponent field) |
-| **Exact arithmetic in a countable field.** No rounding. | Every amplitude of every ForShor circuit is an **algebraic number**. The ideal circuit needs exactly the field `ℚ(ω(2^m))`. `ℚ(i)` is **not** enough. | Exact, but an amplitude can need up to `2^(m-1)` rational coefficients |
+| **Exact arithmetic in a countable field.** No rounding. | Every amplitude of every ForShor circuit is an **algebraic number**. The ideal circuit needs exactly the field `ℚ(ω(2^m))`. `ℚ(i)` is **not** enough. | Exact. Each amplitude has a closed form of `O(m)` bits. In cyclotomic coordinates it can need about `2^m / r` coefficients. |
 | **Floating point, lowered circuit.** One rounding per elementary gate. | Success probability is **at least a quarter** of the exact bound. | About `(2 + ε) · log₂ n` bits. No exact number, because ForShor does not count the gates at 2048 bits in Lean. |
 
-So "exact ℂ against finite bits" is the wrong split. An exact run never needs a real number with an infinite expansion. It needs only algebraic numbers, but their exact descriptions can be exponentially long. The real split is absolute precision against relative precision. With an absolute floor of 500 bits, Shor stops at moduli of about 500 bits. With floating point, the number of bits grows only as `log₂` of the gate count, and the exponent needs only `log₂` of the number of qubits.
+So "exact ℂ against finite bits" is the wrong split. An exact run never needs a real number with an infinite expansion. It needs only algebraic numbers, and each one has a short exact description. The real split is absolute precision against relative precision. With an absolute floor of 500 bits, Shor stops at moduli of about 500 bits. With floating point, the number of bits grows only as `log₂` of the gate count, and the exponent needs only `log₂` of the number of qubits.
 
 ## The common model
 
@@ -115,7 +115,15 @@ Every angle in ForShor is a rational multiple of `π`, so every phase is a root 
 
 This part is a remark. Lean does not prove it.
 
-The field `ℚ(ω(2^m))` has degree `2^(m-1)` over `ℚ`. An element is a list of up to `2^(m-1)` rational coefficients. A final amplitude of the ideal run is about `2^-m` times a sum of about `2^m / r` powers of `ω(2^m)`. So its exact description can be exponentially long in `m`. Exact arithmetic is finite, but it can cost exponential space per amplitude. Floating point costs only logarithmic space per amplitude, and Parts C to E show that it is sufficient.
+Exact amplitudes are finite, and they are short. A final amplitude of the ideal run is a geometric series in `ω = ω(2^m)`:
+
+`2^-m · Σ_j ω^(-(k+jr)o) = 2^-m · ω^(-ko) · (1 - ω^(-roJ)) / (1 - ω^(-ro))`
+
+Here `J` is the number of terms. This closed form holds when `ω^(-ro) ≠ 1`. It needs only the integers `k`, `o`, `r`, `J` and `m`, which is `O(m)` bits. More generally, the circuit, the input and the basis state together determine every amplitude. So no exact amplitude needs a description longer than the circuit.
+
+One format is long. The field `ℚ(ω(2^m))` has degree `2^(m-1)` over `ℚ`. In the coordinates `1, ω, ω², …, ω^(2^(m-1) - 1)`, the sum above can have about `2^m / r` nonzero rational coefficients. This length belongs to that format, not to the number.
+
+So exact arithmetic does not need infinite bit strings or an exponential number of bits per amplitude. It needs a format that can hold algebraic numbers, such as closed forms or coordinates in a cyclotomic field. A general-purpose exact simulator that stores coordinates can still use exponential space. Floating point uses only logarithmic space per amplitude, and Parts C to E show that floating point is sufficient.
 
 ## The numbers
 
