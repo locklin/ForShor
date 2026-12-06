@@ -11,6 +11,7 @@ Build: `lake build Precision`.
 | `Relative.lean` | Floating point, high-level circuit |
 | `Lowered.lean` | Floating point, lowered circuit at ForShor's gate count |
 | `Underflow.lean` | Floating point with a bounded exponent |
+| `Exact.lean` | Exact arithmetic in a countable field |
 
 Every theorem below depends only on the axioms `propext`, `Classical.choice` and `Quot.sound`. No file contains `sorry`.
 
@@ -26,9 +27,10 @@ The answer depends on the type of precision.
 | **Absolute floor, round to nearest.** | The outcome probabilities add up to **more than 1** before the last gate, when the exponent register has more than `2b` qubits. | `b ≥ 2048` |
 | **Floating point.** Every amplitude keeps `b` mantissa bits. | Success probability is **at least half** of the exact bound. | `b = 25`, high-level gate count |
 | **Floating point, bounded exponent.** Values below `2^-E` become zero. | Success probability is **at least half** of the exact bound. | `b = 26` and `E ≈ 3100` (a 12-bit exponent field) |
+| **Exact arithmetic in a countable field.** No rounding. | Every amplitude of every ForShor circuit is an **algebraic number**. The ideal circuit needs exactly the field `ℚ(ω(2^m))`. `ℚ(i)` is **not** enough. | Exact, but an amplitude can need up to `2^(m-1)` rational coefficients |
 | **Floating point, lowered circuit.** One rounding per elementary gate. | Success probability is **at least a quarter** of the exact bound. | About `(2 + ε) · log₂ n` bits. No exact number, because ForShor does not count the gates at 2048 bits in Lean. |
 
-So "exact ℂ against finite bits" is the wrong split. The real split is absolute precision against relative precision. With an absolute floor of 500 bits, Shor stops at moduli of about 500 bits. With floating point, the number of bits grows only as `log₂` of the gate count, and the exponent needs only `log₂` of the number of qubits.
+So "exact ℂ against finite bits" is the wrong split. An exact run never needs a real number with an infinite expansion. It needs only algebraic numbers, but their exact descriptions can be exponentially long. The real split is absolute precision against relative precision. With an absolute floor of 500 bits, Shor stops at moduli of about 500 bits. With floating point, the number of bits grows only as `log₂` of the gate count, and the exponent needs only `log₂` of the number of qubits.
 
 ## The common model
 
@@ -99,6 +101,22 @@ Underflow is an absolute error. Over a state with `s` nonzero amplitudes, it add
 
 So the exponent floor must be about `E ≈ (m + n)/2 + log₂ g + 10`. The exponent field must hold numbers up to `E`, which takes about `log₂ E` bits.
 
+## Part F: exact arithmetic in a countable field (`Exact.lean`)
+
+Every angle in ForShor is a rational multiple of `π`, so every phase is a root of unity. The only other irrational number in a gate is `1/√2^w`, from `H` and the QFT.
+
+1. `evalG_algebraic` and `evalLG_algebraic`. Every circuit of ForShor sends a basis state to a state whose amplitudes are all algebraic numbers. This is true in the high-level language and in the lowered language. This includes the circuits of `Shor_correct` and `Shor_correct_approx_lowered`. Inverse gates use the same inner-product argument as Part E.
+2. `algebraic_countable`. The algebraic numbers are countable. So every amplitude of every exact run has a finite exact description.
+3. `hadamard_not_gaussian_rational`. The amplitude `1/√2` of `H|0⟩` is not of the form `a + c·i` with rational `a` and `c`. So `ℚ` and `ℚ(i)` are not enough for the exact gates.
+4. `sqrt_two_mem_of_hadamard` and `omega_mem_of_qft`. A field that holds the amplitudes of `H|0⟩` contains `√2`. A field that holds the amplitudes of the `w`-qubit QFT of `|1⟩` contains `ω(2^w) = exp(2πi/2^w)`.
+5. `orderFindingIdeal_cyclotomic`. With `m ≥ 3` exponent qubits, every amplitude of the exact ideal run lies in the cyclotomic field `ℚ(ω(2^m))`. The proof writes `√2` as `ω(8) + ω(8)⁻¹`. By item 4, the exact inverse QFT on `m` qubits needs `ω(2^m)`, so this field is the smallest one for that gate.
+
+### The cost of exactness
+
+This part is a remark. Lean does not prove it.
+
+The field `ℚ(ω(2^m))` has degree `2^(m-1)` over `ℚ`. An element is a list of up to `2^(m-1)` rational coefficients. A final amplitude of the ideal run is about `2^-m` times a sum of about `2^m / r` powers of `ω(2^m)`. So its exact description can be exponentially long in `m`. Exact arithmetic is finite, but it can cost exponential space per amplitude. Floating point costs only logarithmic space per amplitude, and Parts C to E show that it is sufficient.
+
 ## The numbers
 
 Python calculated these values from the conditions above. Lean did not. An `n`-bit modulus has `m = 2n + 1` exponent qubits and `n + 1` data qubits.
@@ -126,7 +144,7 @@ These notes come from memory. Check them against the papers before you cite them
 
 - Bernstein and Vazirani (1997) showed that `O(log T)` bits per gate are sufficient for a circuit of `T` gates. Parts C to E are results of this type for ForShor's circuits.
 - Coppersmith (1994) showed that an approximate QFT, which drops very small rotations, is sufficient for Shor.
-- Adleman, DeMarrais and Huang (1997) showed that rational or algebraic amplitudes give the same power as complex amplitudes.
+- Adleman, DeMarrais and Huang (1997) showed that rational or algebraic amplitudes give the same power as complex amplitudes. Part F is the exact counterpart for ForShor's circuits.
 - Tim Palmer's "rational quantum mechanics" (invariant set theory) puts a limit on the precision of amplitudes. As far as I know, it predicts a limit on the size of quantum computers. Parts A and B give the threshold for two models of that type.
 
 ForShor's own `Shor_correct_approx_lowered` is also a precision result of the relative type. It uses about 105 extra work bits at 2048 bits.
