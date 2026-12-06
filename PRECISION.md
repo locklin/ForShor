@@ -13,6 +13,7 @@ Build: `lake build Precision`.
 | `Underflow.lean` | Floating point with a bounded exponent |
 | `Exact.lean` | Exact arithmetic in a countable field |
 | `ExactRun.lean` | The field that the final state of Shor needs |
+| `SchmidtRank.lean` | The entanglement that Shor needs |
 
 Every theorem below depends only on the axioms `propext`, `Classical.choice` and `Quot.sound`. No file contains `sorry`.
 
@@ -143,6 +144,17 @@ One format is long. The field `ℚ(ω(2^m))` has degree `2^(m-1)` over `ℚ`. In
 
 So exact arithmetic does not need infinite bit strings or an exponential number of bits per amplitude. It needs a format that can hold algebraic numbers, such as closed forms or coordinates in a cyclotomic field. A general-purpose exact simulator that stores coordinates can still use exponential space. Floating point uses only logarithmic space per amplitude, and Parts C to E show that floating point is sufficient.
 
+## Part G: entanglement (`SchmidtRank.lean`)
+
+A state of two registers `x` and `y` is `Σ_{t,s} C[t,s] |t⟩|s⟩`. Its Schmidt rank across the cut between the registers is the rank of the coefficient matrix `C`. Rank `1` is a product state. Rank `k` needs `k` product terms, and the entanglement entropy across the cut is at most `log₂ k`. As I recall, Jozsa and Linden (2003) and Vidal (2003) showed that pure-state computations with small Schmidt ranks have efficient classical simulations.
+
+1. `rank_powMatrix`. The 0/1 matrix `P[t,s] = [a^t mod N = s]` has rank exactly `r`. Each row has one `1`, in column `a^t mod N`, and these columns take exactly `r` values.
+2. `coeff_preIQFT`. Before the inverse QFT, the coefficient matrix of the ideal run is `(1/√2^m) · P`.
+3. `schmidtRank_preIQFT`. So the Schmidt rank of that state across the cut is exactly `r`.
+4. `schmidtRank_final`. The inverse QFT acts on the exponent register only. It multiplies the coefficient matrix by the conjugate transpose of the unitary QFT matrix, which is invertible. So the final state also has Schmidt rank exactly `r`.
+
+For RSA-2048, the order `r` is typically close to `N`. So Shor must hold up to about `log₂ r ≈ 2000` bits of entanglement between the two registers. If physics limits coherent entanglement below that scale, Shor fails at that scale. This part does not prove that small Schmidt ranks give a classical simulation. That is the cited result, and Lean does not prove it here.
+
 ## The numbers
 
 Python calculated these values from the conditions above. Lean did not. An `n`-bit modulus has `m = 2n + 1` exponent qubits and `n + 1` data qubits.
@@ -182,3 +194,4 @@ ForShor's own `Shor_correct_approx_lowered` is also a precision result of the re
 3. A bounded exponent on the lowered circuit. This needs Part E's locality argument for every `LowGate`.
 4. An exact gate count at 2048 bits in Lean. This would turn Part D into a number.
 5. The field of the final state when the order `r` is a power of two (Part F).
+6. The entanglement entropy across the cut, not only the Schmidt rank (Part G). The class sizes differ by at most one, so the entropy is close to `log₂ r`.
