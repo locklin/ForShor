@@ -14,6 +14,7 @@ Build: `lake build Precision`.
 | `Exact.lean` | Exact arithmetic in a countable field |
 | `ExactRun.lean` | The field that the final state of Shor needs |
 | `SchmidtRank.lean` | The entanglement that Shor needs |
+| `Blocked.lean` | Shor's state is not a product of small blocks |
 
 Every theorem below depends only on the axioms `propext`, `Classical.choice` and `Quot.sound`. No file contains `sorry`.
 
@@ -153,7 +154,25 @@ A state of two registers `x` and `y` is `Σ_{t,s} C[t,s] |t⟩|s⟩`. Its Schmid
 3. `schmidtRank_preIQFT`. So the Schmidt rank of that state across the cut is exactly `r`.
 4. `schmidtRank_final`. The inverse QFT acts on the exponent register only. It multiplies the coefficient matrix by the conjugate transpose of the unitary QFT matrix, which is invertible. So the final state also has Schmidt rank exactly `r`.
 
-For RSA-2048, the order `r` is typically close to `N`. So Shor must hold up to about `log₂ r ≈ 2000` bits of entanglement between the two registers. If physics limits coherent entanglement below that scale, Shor fails at that scale. This part does not prove that small Schmidt ranks give a classical simulation. That is the cited result, and Lean does not prove it here.
+For RSA-2048, the order `r` is typically close to `N`. So Shor must hold up to about `log₂ r ≈ 2000` bits of entanglement between the two registers. If physics limits coherent entanglement below that scale, Shor fails at that scale.
+
+A high Schmidt rank across one cut does not make a state hard to simulate. For example, `n` Bell pairs that cross a cut give rank `2^n`, but each pair is a separate two-qubit block. So items 1 to 4 show what the circuit needs. They do not show that a classical simulation is hard. Part H addresses the simulation condition.
+
+## Part H: Shor's state is not a product of small blocks (`Blocked.lean`)
+
+As I recall, Jozsa and Linden (2003) showed this. Let a pure-state computation be, at every step, a product of blocks of at most `p` qubits each. Then a classical computer can simulate it efficiently. Part H shows that Shor's state is not of that form.
+
+1. `blocked_gram_factor`. Let a state of two registers be a product over blocks. Then the reduced state of the first register is a product over the first-register parts of the blocks.
+2. `gram_preIQFT_ne_zero`. Before the inverse QFT, the reduced state of the exponent register has a nonzero entry at `(t, t')` exactly when `a^t ≡ a^t' (mod N)`, so exactly when `t ≡ t' (mod r)`.
+3. `card_classes_eq_prod`. Let an equivalence relation on bit strings be a product of relations on groups of bits. Then its number of classes is the product of the class counts of the groups.
+4. `prime_dvd_le_of_factor`. So if "same residue mod `r`" is a product over groups of at most `p` bits, then `r = c₁ · c₂ · …` with each `c_j ≤ 2^p`. So every prime factor of `r` is at most `2^p`.
+5. `shor_not_blocked`. Let Shor's state before the inverse QFT be a product over blocks with at most `p` exponent qubits each. Then every prime factor of `r` is at most `2^p`.
+
+The blocks in item 5 can hold any number of data qubits. Only their exponent parts must be small. When `r` is a power of two, "same residue mod `r`" does split bit by bit, and the theorem allows this case. This matches the exception in Part F.
+
+For RSA moduli, the order usually has a prime factor of hundreds of bits. This is a remark, and Lean does not prove it. If it holds, a product of blocks needs blocks with hundreds of exponent qubits. So Shor's state is outside the condition of the Jozsa–Linden simulation.
+
+Item 5 is about the state before the inverse QFT, at one step of the computation. The Jozsa–Linden condition must hold at every step, so one bad step is sufficient to break it. Lean does not prove the simulation theorem itself.
 
 ## The numbers
 
