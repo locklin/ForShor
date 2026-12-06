@@ -25,6 +25,7 @@ which numbers does an exact run of Shor's algorithm actually use?
 * `orderFindingIdeal_cyclotomic`: for the ideal order-finding circuit, the cyclotomic
   field `ℚ(ω(2^m))` is enough, with `m ≥ 3` the number of exponent qubits. With the
   previous point, this is the smallest field that the exact inverse QFT can use.
+  `ExactRun.lean` shows that the final state itself needs `ω(2^m)`.
 -/
 
 namespace Shor

@@ -22,16 +22,28 @@ The rest of ForShor uses exact complex numbers for amplitudes. A physical machin
 
 The answer depends on the type of precision.
 
-| Precision model | Result in Lean | Bits for RSA-2048 |
-|---|---|---|
-| **Absolute floor, round toward zero.** Every amplitude goes to the grid `2^-b · ℤ[i]` after each gate. | Success probability is **exactly 0** when the exponent register has more than `2b` qubits. | `b ≥ 2048` |
-| **Absolute floor, round to nearest.** | The outcome probabilities add up to **more than 1** before the last gate, when the exponent register has more than `2b` qubits. | `b ≥ 2048` |
-| **Floating point.** Every amplitude keeps `b` mantissa bits. | Success probability is **at least half** of the exact bound. | `b = 25`, high-level gate count |
-| **Floating point, bounded exponent.** Values below `2^-E` become zero. | Success probability is **at least half** of the exact bound. | `b = 26` and `E ≈ 3100` (a 12-bit exponent field) |
-| **Exact arithmetic in a countable field.** No rounding. | Every amplitude of every ForShor circuit is an **algebraic number**. The ideal circuit needs exactly the field `ℚ(ω(2^m))`. `ℚ(i)` is **not** enough. | Exact. Each amplitude has a closed form of `O(m)` bits. In cyclotomic coordinates it can need about `2^m / r` coefficients. |
-| **Floating point, lowered circuit.** One rounding per elementary gate. | Success probability is **at least a quarter** of the exact bound. | About `(2 + ε) · log₂ n` bits. No exact number, because ForShor does not count the gates at 2048 bits in Lean. |
+| Part | Precision model | Result in Lean | Bits for RSA-2048 |
+|---|---|---|---|
+| A | **Absolute floor, round toward zero.** Every amplitude goes to the grid `2^-b · ℤ[i]` after each gate. | Success probability is **exactly 0** when the exponent register has more than `2b` qubits. | `b ≥ 2048` |
+| B | **Absolute floor, round to nearest.** | The run equals the exact run times a factor `λ`, rounded once at the end. Before the last gate, the outcome probabilities add up to **more than 1** when the exponent register has more than `2b` qubits. | `b ≥ 2048` |
+| C | **Floating point.** Every amplitude keeps `b` mantissa bits. | Success probability is **at least half** of the exact bound. | `b = 25` at the high-level gate count |
+| D | **Floating point, lowered circuit.** One rounding per elementary gate. | Success probability is **at least a quarter** of the exact bound. | About `(2 + ε) · log₂ n` bits. No exact number, because ForShor does not count the gates at 2048 bits in Lean. |
+| E | **Floating point, bounded exponent.** Values below `2^-E` become zero. | Success probability is **at least half** of the exact bound. | `b = 26` and `E ≈ 3100`, a 12-bit exponent field |
+| F | **Exact arithmetic.** No rounding. | Every amplitude of every ForShor circuit is an **algebraic number**. The final state of Shor needs exactly the field `ℚ(ω(2^m))`. `ℚ(i)` is **not** enough. | No rounding. Each amplitude has a closed form of `O(m)` bits. |
 
-So "exact ℂ against finite bits" is the wrong split. An exact run never needs a real number with an infinite expansion. It needs only algebraic numbers, and each one has a short exact description. The real split is absolute precision against relative precision. With an absolute floor of 500 bits, Shor stops at moduli of about 500 bits. With floating point, the number of bits grows only as `log₂` of the gate count, and the exponent needs only `log₂` of the number of qubits.
+So "exact ℂ against finite bits" is the wrong split. The real split is absolute precision against relative precision.
+
+- With an absolute floor of 500 bits, Shor stops at moduli of about 500 bits (Parts A and B).
+- With floating point, the number of mantissa bits grows only as `log₂` of the gate count (Parts C and D). The exponent field needs only about `log₂` of the number of qubits (Part E).
+- An exact run never needs a real number with an infinite expansion. It needs only algebraic numbers, each with a short exact description (Part F).
+
+## How to find a theorem
+
+Each item below names a Lean theorem in backticks. To read it, search for its name in the folder:
+
+`grep -n "theorem evalR_dist" ForShor/ShorVerification/Model/Precision/*.lean`
+
+The statement comes first, up to `:= by`. The proof follows. Each file starts with a comment block that explains its model and its results in plain language. The build checks every proof, so a successful `lake build Precision` means that Lean accepts every proof here.
 
 ## The common model
 
@@ -61,7 +73,6 @@ Theorem 3 alone does not make Shor fail. One good outcome `o ≈ j·Q/r` with `g
 1. `cube_H_reg`. After the rounded Hadamard layer on `m` qubits, all `2^m` register states have the same real amplitude `c`, with `c ≥ 2^-b`. The value `c / √2` is more than half a grid step, so it rounds back up to at least one grid step.
 2. `norm_sq_before_IQFT_ge`. Next, the ideal circuit applies `X` and the exact modular multiplications. These gates are permutations of the basis. A permutation keeps a grid state on the grid, and the rounding does not change a grid state. So the squared norm of the state that enters the inverse QFT is at least `2^m / 4^b`.
 3. `outcome_mass_before_IQFT_gt_one`. When `m > 2b`, the outcome probabilities of the exponent register in that state add up to more than 1. The machine state is then not a probability distribution.
-
 4. `beforeIQFT_eq_smul`. More exactly, the state that enters the inverse QFT is `λ = c · √2^m` times the exact state at that point.
 5. `evalR_nearest_orderFindingIdeal`. So the whole rounded run equals the exact run, multiplied by `λ`, and then rounded once to the nearest grid point.
 
@@ -167,6 +178,7 @@ ForShor's own `Shor_correct_approx_lowered` is also a precision result of the re
 ## Possible next steps
 
 1. The semiclassical circuit (see above).
-2. A bounded exponent on the lowered circuit. This needs Part E's locality argument for every `LowGate`.
-3. A statement about the final success probability with round-to-nearest. This needs the size of each Fourier peak of the exact output, from ForShor's estimates in `Shor_correct`.
+2. A statement about the final success probability with round-to-nearest (Part B). Part B already reduces this to one rounding of a known state. The rest needs the size of each Fourier peak of the exact output.
+3. A bounded exponent on the lowered circuit. This needs Part E's locality argument for every `LowGate`.
 4. An exact gate count at 2048 bits in Lean. This would turn Part D into a number.
+5. The field of the final state when the order `r` is a power of two (Part F).
