@@ -25,6 +25,7 @@ Build: `lake build Precision`.
 | `Decay.lean` | The decay carried through the branch tree |
 | `Residues.lean` | Which residues the data register can hold |
 | `Height.lean` | Bounded algebraic complexity of the amplitudes |
+| `LowLocal.lean` | Every low gate acts only on its own registers |
 
 Every theorem below depends only on the axioms `propext`, `Classical.choice` and `Quot.sound`. No file contains `sorry`.
 
@@ -342,6 +343,6 @@ ForShor's own `Shor_correct_approx_lowered` is also a precision result of the re
 ## Possible next steps
 
 1. A statement about the final outcome distribution with round-to-nearest (Part B). Read the probability of outcome `o` as the ratio of `Σ_s |C[o,s]|²` to the total mass, with no renormalisation of the state. Every grid amplitude is `(p + qi)/2^b` with `p` and `q` integers. So the ratio is an exact rational, and no real number enters. Part J provides that framework, proved. What remains is the size of each Fourier peak of the exact output, from ForShor's estimates in `Shor_correct`. Those are `private`, so they have to be re-derived first. That is the hard half.
-2. A bounded exponent on the lowered circuit. This needs Part E's locality argument for every `LowGate`.
+2. A bounded exponent on the lowered circuit. `LowLocal.lean` proves the locality half: every one of the fourteen `LowGate` constructors acts only on its own registers, and `LocalLow` lifts that to programs. Every arithmetic gate is a `permLift` of a write to its own register. The guards' other branches return the state unchanged. So each proof is the same two lines. What remains is the error bookkeeping. It adapts `evalR_dist_local` of Part E to `evalRL` of Part D. The additive underflow term has to be carried across the `gateCount` repetitions of each primitive. ForShor's `lowerGate_reach_named` supplies the circuit-level qubit set. This is mechanical rather than cheap: the locality half was about 200 lines.
 3. An exact gate count at 2048 bits in Lean. This would turn Part D into a number.
 4. The entropy as a number (Part G items 5 to 7 give the full spectrum). All that remains is a definition of entropy, which needs a logarithm.
