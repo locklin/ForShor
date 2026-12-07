@@ -24,6 +24,7 @@ Build: `lake build Precision`.
 | `Halving.lean` | Modulus bounds, and the halving of a readout round |
 | `Decay.lean` | The decay carried through the branch tree |
 | `Residues.lean` | Which residues the data register can hold |
+| `Height.lean` | Bounded algebraic complexity of the amplitudes |
 
 Every theorem below depends only on the axioms `propext`, `Classical.choice` and `Quot.sound`. No file contains `sorry`.
 
@@ -42,6 +43,7 @@ The answer depends on the type of precision.
 | E | **Floating point, bounded exponent.** Values below `2^-E` become zero. | Success probability is **at least half** of the exact bound. | `b = 26` and `E ≈ 3100`, a 12-bit exponent field |
 | I | **Finite phase resolution.** The phases form a group of `k` elements. | The exact circuit needs `2^m ∣ k`, so `N² < k`. | A 500-bit phase resolution caps the modulus at about 250 bits |
 | J | **Grid, read as ratios.** No renormalisation. | Outcome probabilities are exact quotients of natural numbers. The distribution itself is open. | Integer arithmetic only |
+| M | **Bounded algebraic degree.** Amplitudes lie in a field of degree at most `d` over `ℚ`. | The exact circuit needs `2^(m-1) ≤ d`, so `N² < 2d`. | A degree of `2^4095` for a 2048-bit modulus |
 | F | **Exact arithmetic.** No rounding. | Every amplitude of every ForShor circuit is an **algebraic number**. The final state of Shor needs exactly the field `ℚ(ω(2^m))`. `ℚ(i)` is **not** enough. | No rounding. Each amplitude has a closed form of `O(m)` bits. |
 
 So "exact ℂ against finite bits" is the wrong split. The real split is absolute precision against relative precision.
@@ -221,6 +223,21 @@ So a machine whose amplitudes lie on the grid can report exact outcome probabili
 
 What is still open is the distribution itself. A bound on how far the surviving mass moves needs the size of each amplitude of the exact output, not just its norm. `nClass_bounds` in `Blocked.lean` is one ingredient. The residue classes differ in size by at most one. So the Schmidt spectrum of Part G is flat, and the entanglement entropy is `log₂ r` minus a negligible amount.
 
+## Part M: bounded algebraic complexity (`Height.lean`)
+
+Part I bounds the phases a machine can hold. Part M bounds the amplitudes themselves: a machine can hold an algebraic number, but only one of bounded algebraic complexity.
+
+"Bounded height" has two halves. A bound on the denominators says the amplitudes lie in `(1/D) · ℤ[i]`, which is the grid of Parts A and B and is settled there. The new half is the **degree**: how many rational coefficients an amplitude needs. So the model here is that every amplitude lies in a field of degree at most `d` over `ℚ`.
+
+1. `totient_two_pow`. `φ(2^m) = 2^(m-1)`.
+2. `two_pow_le_finrank`. A field containing `ω(2^m)` has degree at least `2^(m-1)` over `ℚ`. The exact final state puts `ω(2^m)` in the amplitude field, by Part F item 7.
+3. `shor_degree_bound`. So `2^(m-1) ≤ d`.
+4. `shor_modulus_bound_of_degree`. Hence `N² < 2d`.
+
+A machine that holds algebraic numbers of degree at most `d` therefore runs the exact circuit only for moduli below about `√(2d)`. A 2048-bit modulus needs degree at least `2^4095`. As in Part I the obstruction is algebraic, with no error term: it is a statement about which field the amplitudes generate.
+
+As in Part F the order `r` must not divide `2^m`. Part K is the other case, and there the amplitudes lie in `ℚ(ω(r))`, of degree `r/2`, so the bound reads `r ≤ 2d` instead, which is far weaker.
+
 ## Part I: finite phase resolution (`PhaseRes.lean`)
 
 Parts A to E put a grid on the amplitudes and then bound an error. Part I asks a question with no error bound and no real number in it. Let the phases a machine can hold form a finite group. Every root of unity among its amplitudes is then a `k`-th root of unity, for a single `k`. How large can the modulus be?
@@ -322,9 +339,8 @@ ForShor's own `Shor_correct_approx_lowered` is also a precision result of the re
 
 ## Possible next steps
 
-1. A bound on the height of the amplitudes, rather than on the phases (Part I). Amplitudes allowed to be algebraic but with bounded numerator, denominator or degree. Shor's amplitudes are `2^-m` times sums of roots of unity, so their height grows with `m`, and a height bound should again cap the modulus. This model is in none of the parts above.
-2. A statement about the final outcome distribution with round-to-nearest (Part B). Read the probability of outcome `o` as the ratio of `Σ_s |C[o,s]|²` to the total mass, with no renormalisation of the state. Every grid amplitude is `(p + qi)/2^b` with `p` and `q` integers. So the ratio is an exact rational, and no real number enters. Part J provides that framework, proved. What remains is the size of each Fourier peak of the exact output, from ForShor's estimates in `Shor_correct`. Those are `private`, so they have to be re-derived first. That is the hard half.
-3. Replace the odd-order hypothesis of Part L by a 2-adic refinement. The halving survives while the odd part of `r` is large enough. The criterion then names the odd part of `r` rather than `r` itself.
-4. A bounded exponent on the lowered circuit. This needs Part E's locality argument for every `LowGate`.
-5. An exact gate count at 2048 bits in Lean. This would turn Part D into a number.
-6. The entropy as a number (Part G items 5 to 7 give the full spectrum). All that remains is a definition of entropy, which needs a logarithm.
+1. A statement about the final outcome distribution with round-to-nearest (Part B). Read the probability of outcome `o` as the ratio of `Σ_s |C[o,s]|²` to the total mass, with no renormalisation of the state. Every grid amplitude is `(p + qi)/2^b` with `p` and `q` integers. So the ratio is an exact rational, and no real number enters. Part J provides that framework, proved. What remains is the size of each Fourier peak of the exact output, from ForShor's estimates in `Shor_correct`. Those are `private`, so they have to be re-derived first. That is the hard half.
+2. Replace the odd-order hypothesis of Part L by a 2-adic refinement. The halving survives while the odd part of `r` is large enough. The criterion then names the odd part of `r` rather than `r` itself.
+3. A bounded exponent on the lowered circuit. This needs Part E's locality argument for every `LowGate`.
+4. An exact gate count at 2048 bits in Lean. This would turn Part D into a number.
+5. The entropy as a number (Part G items 5 to 7 give the full spectrum). All that remains is a definition of entropy, which needs a logarithm.
