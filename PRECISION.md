@@ -17,6 +17,7 @@ Build: `lake build Precision`.
 | `Blocked.lean` | Shor's state is not a product of small blocks |
 | `PhaseRes.lean` | Finite phase resolution bounds the modulus |
 | `Ratio.lean` | Outcome probabilities without renormalisation |
+| `PowTwo.lean` | The field when the order is a power of two |
 
 Every theorem below depends only on the axioms `propext`, `Classical.choice` and `Quot.sound`. No file contains `sorry`.
 
@@ -133,7 +134,7 @@ Every angle in ForShor is a rational multiple of `π`, so every phase is a root 
 
 The proof of item 7 compares two amplitudes at outcome `1`, for data values `a^k mod N` and `a^(k+1) mod N`. Both are geometric sums over one residue class modulo `r`. When the two classes have the same number of terms, the ratio of the amplitudes is `ω(2^m)⁻¹`. The geometric sum is not zero because `r` does not divide `2^m`. One of `k = 0` and `k = 1` always gives classes of equal size.
 
-When `r` is a power of two, the amplitude at outcome `1` is zero, and the argument fails. The final state then possibly lives in a smaller field. Lean does not treat that case.
+When `r` is a power of two, the amplitude at outcome `1` is zero, and the argument fails. Part K treats that case and shows the final state does live in a smaller field, namely `ℚ(ω(r))`.
 
 ### The cost of exactness
 
@@ -178,6 +179,19 @@ For RSA moduli, the order usually has a prime factor of hundreds of bits. This i
 
 Item 5 is about the state before the inverse QFT, at one step of the computation. The Jozsa–Linden condition must hold at every step, so one bad step is sufficient to break it. Lean does not prove the simulation theorem itself.
 
+## Part K: when the order is a power of two (`PowTwo.lean`)
+
+Part F needs the order `r` not to divide `2^m`, and Part I inherits that condition. Part K settles the other case, and the answer is that the case is genuinely different.
+
+1. `nClass_of_dvd`. When `r` divides `Q = 2^m`, every residue class has exactly `Q/r` elements.
+2. `sum_class_pow` and `class_sum_eq_zero_of_ne_one`. The class sum factors as a power of `ζ^o` times a geometric sum in `ζ^(o·r)`. Over a full period that sum vanishes. The one exception is `ζ^(o·r) = 1`.
+3. `dvd_of_pow_eq_one`. That exception happens exactly when `2^(m-s)` divides `o`, where `r = 2^s`.
+4. `final_amplitude_mem_cyc_of_dvd`. So every amplitude of the exact final state lies in `ℚ(ω(2^s)) = ℚ(ω(r))`, a field of degree `r/2` instead of `2^(m-1)`.
+
+**The two cases are exhaustive.** The divisors of `2^m` are exactly the powers of two up to `2^m`. So either `r` does not divide `2^m`, and Part F item 7 applies and the state needs `ℚ(ω(2^m))`, or `r = 2^s` with `s ≤ m`, and Part K applies and the state lies in `ℚ(ω(r))`. Nothing else can happen.
+
+The algebraic obstruction of Part I therefore disappears when the order is a power of two. Such a machine can run the exact circuit at any modulus size, provided `r` divides `k`. So the bound `N² < k` is a statement about the generic case, not about every instance. A factoring algorithm cannot arrange this. The order is a property of `a` and `N`, and for an RSA modulus almost no base has an order that is a power of two. That last sentence is a remark, and Lean does not prove it.
+
 ## Part J: probabilities without renormalisation (`Ratio.lean`)
 
 Part B leaves the state unnormalised: the round-to-nearest run is `λ` times the exact run, rounded once, and `λ ≠ 1`. Rescaling the state back to unit norm would divide grid points by the irrational `λ`, which leaves the grid at once. That move puts the continuum back into a theory built to avoid it. Part J takes the other route and reads the probability of an outcome as a ratio: the mass of that outcome over the total mass.
@@ -205,7 +219,7 @@ Parts A to E put a grid on the amplitudes and then bound an error. Part I asks a
 
 The obstruction is algebraic, not numerical. A primitive `2^m`-th root of unity either is a `k`-th root of unity or is not. No norm, no error term and no real number appears in the hypothesis or the conclusion. A machine with 500 bits of phase resolution, `k = 2^500`, runs the exact circuit only for `m ≤ 500`, which is moduli below about 250 bits.
 
-Two limits. The bound is on the exact circuit. A machine that rounds its phases belongs to Parts A to E instead. Also, `PhaseLimited` is a hypothesis about a physical theory. Lean does not prove that any particular field satisfies it, because that is the cyclotomic containment theorem and this file does not need it.
+Part K shows that the condition on `r` is needed: when the order is a power of two, there is no such bound. Two further limits. The bound is on the exact circuit. A machine that rounds its phases belongs to Parts A to E instead. Also, `PhaseLimited` is a hypothesis about a physical theory. Lean does not prove that any particular field satisfies it, because that is the cyclotomic containment theorem and this file does not need it.
 
 ## The numbers
 
@@ -245,5 +259,4 @@ ForShor's own `Shor_correct_approx_lowered` is also a precision result of the re
 2. A statement about the final outcome distribution with round-to-nearest (Part B). State it with no renormalisation of the state: read the probability of outcome `o` as the ratio of `Σ_s |C[o,s]|²` to the total mass. Every grid amplitude is `(p + qi)/2^b` with `p` and `q` integers, so each term is rational with denominator `4^b` and the ratio is an exact rational. No real number enters. Rescaling the state to unit norm instead would divide grid points by the irrational `λ`, which leaves the grid and defeats the purpose. Part J now provides that framework, proved: scale invariance, exact integer masses, and the threshold at which round-to-nearest deletes an amplitude. What remains is the size of each Fourier peak of the exact output, from ForShor's estimates in `Shor_correct`. That is the hard half.
 3. A bounded exponent on the lowered circuit. This needs Part E's locality argument for every `LowGate`.
 4. An exact gate count at 2048 bits in Lean. This would turn Part D into a number.
-5. The field of the final state when the order `r` is a power of two (Part F).
-6. The entanglement entropy across the cut, not only the Schmidt rank (Part G). `nClass_bounds` proves the combinatorial half: the class sizes differ by at most one. What remains is to identify the squared Schmidt coefficients with the class sizes over `Q`, and then a definition of entropy, which needs a logarithm.
+5. The entanglement entropy across the cut, not only the Schmidt rank (Part G). `nClass_bounds` proves the combinatorial half: the class sizes differ by at most one. What remains is to identify the squared Schmidt coefficients with the class sizes over `Q`, and then a definition of entropy, which needs a logarithm.
