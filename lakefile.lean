@@ -138,4 +138,5 @@ lean_lib «Precision» where
     `ForShor.ShorVerification.Model.Precision.PhaseRes,
     `ForShor.ShorVerification.Model.Precision.Ratio,
     `ForShor.ShorVerification.Model.Precision.PowTwo,
-    `ForShor.ShorVerification.Model.Precision.Spectrum]
+    `ForShor.ShorVerification.Model.Precision.Spectrum,
+    `ForShor.ShorVerification.Model.Precision.Semiclassical]

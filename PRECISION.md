@@ -19,6 +19,7 @@ Build: `lake build Precision`.
 | `Ratio.lean` | Outcome probabilities without renormalisation |
 | `PowTwo.lean` | The field when the order is a power of two |
 | `Spectrum.lean` | The entanglement spectrum of Shor's state |
+| `Semiclassical.lean` | Rounded evaluator and support bound for the readout circuit |
 
 Every theorem below depends only on the axioms `propext`, `Classical.choice` and `Quot.sound`. No file contains `sorry`.
 
@@ -240,16 +241,20 @@ Python calculated these values from the conditions above. Lean did not. An `n`-b
 | 1024 bits | 24 | 25 | 1561 | 11 bits |
 | 2048 bits | 25 | 26 | 3098 | 12 bits |
 
-## Open: the semiclassical circuit
+## Part L: the semiclassical circuit (`Semiclassical.lean`)
 
-ForShor also proves the semiclassical circuit of `Implementation/Readout/`. It uses one recycled control qubit, mid-circuit measurements and a separate language, `MGate`. The branches of a run are not normalised again after a measurement.
+ForShor also proves a semiclassical circuit (`Implementation/Readout/`). It uses one recycled control qubit, a measurement and reset in every round, and a phase that depends on the record of past outcomes. Its state is a family of unnormalised branches, one per record, and the branches are never normalised again. So no other part of this folder applies to it. In particular it has no `H_reg` layer for Part A to kill.
 
-No file here treats this circuit. A sketch of the expected result follows. Lean does not prove it.
+1. `evalMR`. The `MGate` evaluator with a rounding applied after every step: after a unitary gate, after a feed-forward phase, and after each measure-and-reset.
+2. `evalMR_zero_of`. An all-zero family stays all zero, so once every branch dies it stays dead.
+3. `MInCube` and `mInCube_readoutRounds`. Every branch of the rounded run stays supported on basis states that agree with the input outside the data register and the control qubit.
+4. `card_support_semiclassicalIdeal_le`. So every branch has at most `2^(n+1)` nonzero amplitudes, with `n` the width of the data register.
 
-- While the values `a^e mod N` in the data register stay distinct, each round sends the data register to twice as many basis states. The two Hadamards on the control qubit then divide each amplitude by 2. So truncation toward zero probably kills every branch after about `b` rounds. That is faster than the coherent circuit.
-- When the order `r` is small, the data register holds at most `r` values. The amplitudes then need not shrink, and the run can probably survive the floor.
+Item 4 is what a precision argument needs. A branch of norm `λ` spread over at most `2^(n+1)` basis states has an amplitude of at least `λ / 2^((n+1)/2)`, and that is the quantity an absolute floor compares against its grid step.
 
-A proof needs a rounded evaluator for `MGate` and number theory about the orbit of `a` modulo `N`. That is a larger project than Parts A to E.
+**The decay is still open.** After `t` rounds a typical record has probability about `2^-t`, so its branch has norm about `2^(-t/2)`. The branch lives on the orbit of `a`, of size `r`, so its largest amplitude is about `2^(-t/2)/√r`. That falls below a `b`-bit grid step at about `t = 2b - log₂ r` rounds. The coherent circuit needs `m > 2b`. So the semiclassical circuit is expected to die a little earlier, and not dramatically earlier.
+
+Proving the halving per round needs the supports of `ψ` and of `a^(2^j) · ψ` to be disjoint. That fails exactly when `r` divides `2^j`, the same condition as in Part K. A maximum-amplitude bound alone gives no decay: the second Hadamard of a round can raise an amplitude by `√2`, and the projector only deletes. So the remaining work is the orbit argument and an induction over records.
 
 ## Relation to known results
 
@@ -264,7 +269,7 @@ ForShor's own `Shor_correct_approx_lowered` is also a precision result of the re
 
 ## Possible next steps
 
-1. The semiclassical circuit (see above).
+1. The decay of the semiclassical circuit (Part L). The evaluator and the support bound are proved. What remains is the orbit-disjointness halving and the induction over records.
 2. A statement about the final outcome distribution with round-to-nearest (Part B). State it with no renormalisation of the state: read the probability of outcome `o` as the ratio of `Σ_s |C[o,s]|²` to the total mass. Every grid amplitude is `(p + qi)/2^b` with `p` and `q` integers, so each term is rational with denominator `4^b` and the ratio is an exact rational. No real number enters. Rescaling the state to unit norm instead would divide grid points by the irrational `λ`, which leaves the grid and defeats the purpose. Part J now provides that framework, proved: scale invariance, exact integer masses, and the threshold at which round-to-nearest deletes an amplitude. What remains is the size of each Fourier peak of the exact output, from ForShor's estimates in `Shor_correct`. That is the hard half.
 3. A bounded exponent on the lowered circuit. This needs Part E's locality argument for every `LowGate`.
 4. An exact gate count at 2048 bits in Lean. This would turn Part D into a number.
