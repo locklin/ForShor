@@ -15,6 +15,7 @@ Build: `lake build Precision`.
 | `ExactRun.lean` | The field that the final state of Shor needs |
 | `SchmidtRank.lean` | The entanglement that Shor needs |
 | `Blocked.lean` | Shor's state is not a product of small blocks |
+| `PhaseRes.lean` | Finite phase resolution bounds the modulus |
 
 Every theorem below depends only on the axioms `propext`, `Classical.choice` and `Quot.sound`. No file contains `sorry`.
 
@@ -31,6 +32,7 @@ The answer depends on the type of precision.
 | C | **Floating point.** Every amplitude keeps `b` mantissa bits. | Success probability is **at least half** of the exact bound. | `b = 25` at the high-level gate count |
 | D | **Floating point, lowered circuit.** One rounding per elementary gate. | Success probability is **at least a quarter** of the exact bound. | About `(2 + ε) · log₂ n` bits. No exact number, because ForShor does not count the gates at 2048 bits in Lean. |
 | E | **Floating point, bounded exponent.** Values below `2^-E` become zero. | Success probability is **at least half** of the exact bound. | `b = 26` and `E ≈ 3100`, a 12-bit exponent field |
+| I | **Finite phase resolution.** The phases form a group of `k` elements. | The exact circuit needs `2^m ∣ k`, so `N² < k`. | A 500-bit phase resolution caps the modulus at about 250 bits |
 | F | **Exact arithmetic.** No rounding. | Every amplitude of every ForShor circuit is an **algebraic number**. The final state of Shor needs exactly the field `ℚ(ω(2^m))`. `ℚ(i)` is **not** enough. | No rounding. Each amplitude has a closed form of `O(m)` bits. |
 
 So "exact ℂ against finite bits" is the wrong split. The real split is absolute precision against relative precision.
@@ -174,6 +176,20 @@ For RSA moduli, the order usually has a prime factor of hundreds of bits. This i
 
 Item 5 is about the state before the inverse QFT, at one step of the computation. The Jozsa–Linden condition must hold at every step, so one bad step is sufficient to break it. Lean does not prove the simulation theorem itself.
 
+## Part I: finite phase resolution (`PhaseRes.lean`)
+
+Parts A to E put a grid on the amplitudes and then bound an error. Part I asks a question with no error bound and no real number in it. Let the phases a machine can hold form a finite group. Every root of unity among its amplitudes is then a `k`-th root of unity, for a single `k`. How large can the modulus be?
+
+1. `PhaseLimited F k`. Every root of unity in the field `F` is a `k`-th root of unity.
+2. `dvd_of_phaseLimited`. A primitive `N`-th root of unity in such a field forces `N ∣ k`.
+3. `qft_needs_phase_resolution`. By Part F item 4, the exact `w`-qubit QFT of `|1⟩` puts `ω(2^w)` in the amplitude field. So `2^w ∣ k`.
+4. `shor_needs_phase_resolution`. By Part F item 7, the exact final state of the ideal circuit does the same with `ω(2^m)`. So `2^m ∣ k`, when the order `r` does not divide `2^m`.
+5. `shor_phase_resolution_bound` and `shor_modulus_bound`. So `2^m ≤ k`, and ForShor's size condition `N² < 2^m` gives `N² < k`.
+
+The obstruction is algebraic, not numerical. A primitive `2^m`-th root of unity either is a `k`-th root of unity or is not. No norm, no error term and no real number appears in the hypothesis or the conclusion. A machine with 500 bits of phase resolution, `k = 2^500`, runs the exact circuit only for `m ≤ 500`, which is moduli below about 250 bits.
+
+Two limits. The bound is on the exact circuit. A machine that rounds its phases belongs to Parts A to E instead. Also, `PhaseLimited` is a hypothesis about a physical theory. Lean does not prove that any particular field satisfies it, because that is the cyclotomic containment theorem and this file does not need it.
+
 ## The numbers
 
 Python calculated these values from the conditions above. Lean did not. An `n`-bit modulus has `m = 2n + 1` exponent qubits and `n + 1` data qubits.
@@ -209,7 +225,7 @@ ForShor's own `Shor_correct_approx_lowered` is also a precision result of the re
 ## Possible next steps
 
 1. The semiclassical circuit (see above).
-2. A statement about the final success probability with round-to-nearest (Part B). Part B already reduces this to one rounding of a known state. The rest needs the size of each Fourier peak of the exact output.
+2. A statement about the final outcome distribution with round-to-nearest (Part B). State it with no renormalisation of the state: read the probability of outcome `o` as the ratio of `Σ_s |C[o,s]|²` to the total mass. Every grid amplitude is `(p + qi)/2^b` with `p` and `q` integers, so each term is rational with denominator `4^b` and the ratio is an exact rational. No real number enters. Rescaling the state to unit norm instead would divide grid points by the irrational `λ`, which leaves the grid and defeats the purpose. Part B already gives `C = round(λ · C_exact)`, so what remains is the size of each Fourier peak of the exact output.
 3. A bounded exponent on the lowered circuit. This needs Part E's locality argument for every `LowGate`.
 4. An exact gate count at 2048 bits in Lean. This would turn Part D into a number.
 5. The field of the final state when the order `r` is a power of two (Part F).

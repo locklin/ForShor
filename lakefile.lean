@@ -134,4 +134,5 @@ lean_lib «Precision» where
     `ForShor.ShorVerification.Model.Precision.Exact,
     `ForShor.ShorVerification.Model.Precision.ExactRun,
     `ForShor.ShorVerification.Model.Precision.SchmidtRank,
-    `ForShor.ShorVerification.Model.Precision.Blocked]
+    `ForShor.ShorVerification.Model.Precision.Blocked,
+    `ForShor.ShorVerification.Model.Precision.PhaseRes]
