@@ -278,7 +278,7 @@ Proving the halving per round needs the supports of `ψ` and of `a^(2^j) · ψ` 
 
 **The order of the multipliers matters.** ForShor's readout uses `a^(2^(m-1-j))`, so the most significant exponent bit comes first. After `t` rounds the accumulated exponents are `{k · 2^(m-t) : k < 2^t}`, and round `t` shifts them by `2^(m-1-t)`. Items 6 and 7 are stated for the increasing order and do not apply to that circuit.
 
-The difference is real, not just a matter of restating. Writing `D = 2^(m-1-t)`, a collision needs `D · (2k - 2k' - 1) ≡ 0 (mod r)`. When `r` shares factors of two with `D` that has solutions, so the disjointness can fail for an even order. For an odd order `D` is invertible, the condition becomes `2(k - k') ≡ 1 (mod r)`, and that is impossible: the left side is even, and the range is too small for a nonzero multiple of `r`. `pow_mod_ne_of_msb` is that statement, and it carries the hypothesis that `r` is odd.
+The difference is real, not just a matter of restating. Writing `D = 2^(m-1-t)`, a collision needs `D · (2k - 2k' - 1) ≡ 0 (mod r)`. When `r` shares factors of two with `D` that has solutions, so the disjointness can fail for an even order. For an odd order `D` is invertible, and the condition becomes `2(k - k') ≡ 1 (mod r)`. That is impossible. The left side is even, and the range is too small for a nonzero multiple of `r`. `pow_mod_ne_of_msb` is that statement, and it carries the hypothesis that `r` is odd.
 
 Disjointness of *subsets* does not follow from the multiplier moving every residue. With `r = 3` and support `{1, a}`, multiplying by `a` gives `{a, a²}`, which still meets the support at `a`. That is why items 6 and 7 are stated for the exponent ranges the circuit actually builds, and not for arbitrary subsets of the orbit.
 
