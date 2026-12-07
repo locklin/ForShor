@@ -307,9 +307,9 @@ Step 19 needs the multiplication's guard to hold, so every `S j` must consist of
 23. `expSet` and `expMult`. The concrete family: `expSet a N m j = {a^(k · 2^(m-j)) mod N : k < 2^j}`, and `expMult a N m j = a^(2^(m-1-j)) mod N`, which are what ForShor's readout builds.
 24. `expSet_succ`. The recursion holds for `j < m`: round `j` splits the even multiples from the odd ones. It fails for `j ≥ m`, which is why items 20 to 22 take the recursion only for `j < t`.
 25. `expSet_disjoint` and `coprime_expMult`. The disjointness comes from `pow_mod_ne_of_msb`, and the multiplier is coprime to `N`.
-26. `truncated_semiclassical_eq_zero`. **Part L for ForShor's own circuit.** Take an odd order and truncation to `b` bits. Then every branch of the rounded semiclassical readout is exactly zero. This needs the amplitude bound to halve past one grid step, and the order to be large enough for the first `t` rounds.
+26. `truncated_semiclassical_eq_zero`. **Part L for ForShor's own circuit.** Take truncation to `b` bits. Then every branch of the rounded semiclassical readout is exactly zero. This needs the amplitude bound to halve past one grid step, and the odd part of the order to be at least `2^t`.
 
-So Part L is closed. It carries two hypotheses that the argument needs rather than assumes. The order is odd, which the most-significant-first multiplier order forces. And `2^t ≤ r`, which is the regime where the halving runs at all.
+So Part L is closed. One hypothesis remains, and the argument needs it rather than assumes it. The odd part of `r` is at least `2^t`, which is the regime where the halving runs at all. There is no parity hypothesis on `r`.
 
 Proving the halving per round needs the supports of `ψ` and of `a^(2^j) · ψ` to be disjoint. A maximum-amplitude bound alone gives no decay: the second Hadamard of a round can raise an amplitude by `√2`, and the projector only deletes.
 
@@ -322,7 +322,9 @@ Proving the halving per round needs the supports of `ψ` and of `a^(2^j) · ψ` 
 
 **The order of the multipliers matters.** ForShor's readout uses `a^(2^(m-1-j))`, so the most significant exponent bit comes first. After `t` rounds the accumulated exponents are `{k · 2^(m-t) : k < 2^t}`, and round `t` shifts them by `2^(m-1-t)`. Items 6 and 7 are stated for the increasing order and do not apply to that circuit.
 
-The difference is real, not just a matter of restating. Writing `D = 2^(m-1-t)`, a collision needs `D · (2k - 2k' - 1) ≡ 0 (mod r)`. When `r` shares factors of two with `D` that has solutions, so the disjointness can fail for an even order. For an odd order `D` is invertible, and the condition becomes `2(k - k') ≡ 1 (mod r)`. That is impossible. The left side is even, and the range is too small for a nonzero multiple of `r`. `pow_mod_ne_of_msb` is that statement, and it carries the hypothesis that `r` is odd.
+The difference is real, not just a matter of restating. Writing `D = 2^(m-1-t)`, a collision needs `r ∣ D · (2k - 2k' - 1)`. The **odd part** of `r` divides `r` and is coprime to `D`, so it divides `2k - 2k' - 1`. That number is odd, so it is not zero, and its size is below `2^(t+1)`. So an odd part of at least `2^(t+1)` rules the collision out. `pow_mod_ne_of_msb_oddPart` is that statement.
+
+The hypothesis names the odd part of `r`, not `r` itself. That matters for real moduli: for an RSA modulus `N = pq` the order divides `lcm(p-1, q-1)`, which is even, so a hypothesis on `r` itself would often be unusable. `pow_mod_ne_of_msb` is the special case for an odd order, where the odd part is `r`.
 
 Disjointness of *subsets* does not follow from the multiplier moving every residue. With `r = 3` and support `{1, a}`, multiplying by `a` gives `{a, a²}`, which still meets the support at `a`. That is why items 6 and 7 are stated for the exponent ranges the circuit actually builds, and not for arbitrary subsets of the orbit.
 
@@ -340,7 +342,6 @@ ForShor's own `Shor_correct_approx_lowered` is also a precision result of the re
 ## Possible next steps
 
 1. A statement about the final outcome distribution with round-to-nearest (Part B). Read the probability of outcome `o` as the ratio of `Σ_s |C[o,s]|²` to the total mass, with no renormalisation of the state. Every grid amplitude is `(p + qi)/2^b` with `p` and `q` integers. So the ratio is an exact rational, and no real number enters. Part J provides that framework, proved. What remains is the size of each Fourier peak of the exact output, from ForShor's estimates in `Shor_correct`. Those are `private`, so they have to be re-derived first. That is the hard half.
-2. Replace the odd-order hypothesis of Part L by a 2-adic refinement. The halving survives while the odd part of `r` is large enough. The criterion then names the odd part of `r` rather than `r` itself.
-3. A bounded exponent on the lowered circuit. This needs Part E's locality argument for every `LowGate`.
-4. An exact gate count at 2048 bits in Lean. This would turn Part D into a number.
-5. The entropy as a number (Part G items 5 to 7 give the full spectrum). All that remains is a definition of entropy, which needs a logarithm.
+2. A bounded exponent on the lowered circuit. This needs Part E's locality argument for every `LowGate`.
+3. An exact gate count at 2048 bits in Lean. This would turn Part D into a number.
+4. The entropy as a number (Part G items 5 to 7 give the full spectrum). All that remains is a definition of entropy, which needs a logarithm.

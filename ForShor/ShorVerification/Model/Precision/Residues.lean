@@ -360,10 +360,10 @@ theorem expSet_succ (a N m : ℕ) {j : ℕ} (hj : j < m) :
       rw [hpow]
       ring
 
-/-- **The disjointness**, from `Orbit.pow_mod_ne_of_msb`. -/
-theorem expSet_disjoint (inst : ShorOrderFindingInstance) {m j : ℕ}
-    (hodd : Odd (ord inst.a inst.N inst.coprime)) (hj : j < m)
-    (hr : 2 ^ (j + 1) ≤ ord inst.a inst.N inst.coprime) :
+/-- **The disjointness**, from `Orbit.pow_mod_ne_of_msb_oddPart`. The hypothesis is on the
+odd part of the order. -/
+theorem expSet_disjoint (inst : ShorOrderFindingInstance) {m j : ℕ} (hj : j < m)
+    (hr : 2 ^ (j + 1) ≤ ordCompl[2] (ord inst.a inst.N inst.coprime)) :
     _root_.Disjoint (expSet inst.a inst.N m j)
       ((expSet inst.a inst.N m j).image
         (fun v => expMult inst.a inst.N m j * v % inst.N)) := by
@@ -373,7 +373,7 @@ theorem expSet_disjoint (inst : ShorOrderFindingInstance) {m j : ℕ}
   obtain ⟨k', hk', rfl⟩ := Finset.mem_image.mp hw
   obtain ⟨k, hk, hkeq⟩ := Finset.mem_image.mp hv'
   rw [expMult, pow_mul_mod] at hkeq
-  exact pow_mod_ne_of_msb inst hodd hj (Finset.mem_range.mp hk) (Finset.mem_range.mp hk')
+  exact pow_mod_ne_of_msb_oddPart inst hj (Finset.mem_range.mp hk) (Finset.mem_range.mp hk')
     hr hkeq
 
 theorem coprime_expMult (inst : ShorOrderFindingInstance) (m j : ℕ) :
@@ -385,13 +385,13 @@ theorem coprime_expMult (inst : ShorOrderFindingInstance) (m j : ℕ) :
   rw [← Nat.gcd_rec]
   exact h1.symm
 
-/-- **Part L for ForShor's own circuit.** With an odd order, under truncation to `b` bits
-every branch of the rounded semiclassical readout is exactly zero, once the amplitude bound
-halves past one grid step and the order is large enough for the first `t` rounds. -/
+/-- **Part L for ForShor's own circuit.** Under truncation to `b` bits every branch of the
+rounded semiclassical readout is exactly zero, once the amplitude bound halves past one grid
+step and the odd part of the order is large enough for the first `t` rounds. -/
 theorem truncated_semiclassical_eq_zero {b : ℕ} (inst : ShorOrderFindingInstance)
     {data : Reg} {c m : ℕ} (hOK : DataOK (Precision.roundState b) data c inst.N)
-    (hodd : Odd (ord inst.a inst.N inst.coprime)) {M : ℝ} (hM0 : 0 ≤ M) (t : ℕ) (htm : t ≤ m)
-    (hr : 2 ^ t ≤ ord inst.a inst.N inst.coprime) (ψ0 : MState qs)
+    {M : ℝ} (hM0 : 0 ≤ M) (t : ℕ) (htm : t ≤ m)
+    (hr : 2 ^ t ≤ ordCompl[2] (ord inst.a inst.N inst.coprime)) (ψ0 : MState qs)
     (hamp : ∀ rec, AmpAbs M (ψ0 rec)) (hfr : ∀ rec, Fresh c (ψ0 rec))
     (hinit : ∀ rec, DataIn data (expSet inst.a inst.N m 0) (ψ0 rec))
     (hlt : M / 2 ^ t < 1 / 2 ^ b) (rec : Record) :
@@ -403,7 +403,7 @@ theorem truncated_semiclassical_eq_zero {b : ℕ} (inst : ShorOrderFindingInstan
     (fun j => coprime_expMult inst m j) (expSet inst.a inst.N m)
     (fun _ => expSet_lt hN) hM0 t ψ0 hamp hfr hinit
     (fun j hj => expSet_succ inst.a inst.N m (by omega))
-    (fun j hj => expSet_disjoint inst hodd (by omega)
+    (fun j hj => expSet_disjoint inst (by omega)
       (le_trans (Nat.pow_le_pow_right (by norm_num) (by omega : j + 1 ≤ t)) hr)) hlt rec
 
 #print axioms expSet_succ
