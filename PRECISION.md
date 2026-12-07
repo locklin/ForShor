@@ -20,6 +20,7 @@ Build: `lake build Precision`.
 | `PowTwo.lean` | The field when the order is a power of two |
 | `Spectrum.lean` | The entanglement spectrum of Shor's state |
 | `Semiclassical.lean` | Rounded evaluator and support bound for the readout circuit |
+| `Orbit.lean` | When a readout round can halve the amplitudes |
 
 Every theorem below depends only on the axioms `propext`, `Classical.choice` and `Quot.sound`. No file contains `sorry`.
 
@@ -254,7 +255,18 @@ Item 4 is what a precision argument needs. Take a branch of norm `λ` spread ove
 
 **The decay is still open.** After `t` rounds a typical record has probability about `2^-t`, so its branch has norm about `2^(-t/2)`. The branch lives on the orbit of `a`, of size `r`, so its largest amplitude is about `2^(-t/2)/√r`. That falls below a `b`-bit grid step at about `t = 2b - log₂ r` rounds. The coherent circuit needs `m > 2b`. So the semiclassical circuit is expected to die a little earlier, and not dramatically earlier.
 
-Proving the halving per round needs the supports of `ψ` and of `a^(2^j) · ψ` to be disjoint. That fails exactly when `r` divides `2^j`, the same condition as in Part K. A maximum-amplitude bound alone gives no decay: the second Hadamard of a round can raise an amplitude by `√2`, and the projector only deletes. So the remaining work is the orbit argument and an induction over records.
+Proving the halving per round needs the supports of `ψ` and of `a^(2^j) · ψ` to be disjoint. A maximum-amplitude bound alone gives no decay: the second Hadamard of a round can raise an amplitude by `√2`, and the projector only deletes.
+
+`Orbit.lean` supplies that disjointness.
+
+5. `pow_mod_inj_below_ord`. Exponents below the order give distinct residues.
+6. `pow_mod_ne_of_lt_pow` and `orbitPrefix_disjoint`. After `t` rounds the data register holds the residues `{a^e mod N : e < 2^t}`. The next round multiplies by `a^(2^t)`, which shifts every exponent by `2^t`. Those two sets are disjoint while `2^(t+1) ≤ r`. So each amplitude is halved rather than combined.
+7. `orbitPrefix_card`. While `2^t ≤ r`, the support has exactly `2^t` members, so it doubles every round until the orbit wraps.
+8. `pow_two_pow_mod_eq_one_iff`. The multiplier of round `j` is the identity exactly when `r` divides `2^j`. For an order that is not a power of two this never happens, which is the same dividing condition as Part K.
+
+Disjointness of *subsets* does not follow from the multiplier moving every residue. With `r = 3` and support `{1, a}`, multiplying by `a` gives `{a, a²}`, which still meets the support at `a`. That is why items 6 and 7 are stated for the exponent ranges the circuit actually builds, and not for arbitrary subsets of the orbit.
+
+What is left is the induction over records: carrying the halving and the doubling support through the branch tree of `evalMR`.
 
 ## Relation to known results
 
@@ -269,7 +281,7 @@ ForShor's own `Shor_correct_approx_lowered` is also a precision result of the re
 
 ## Possible next steps
 
-1. The decay of the semiclassical circuit (Part L). The evaluator and the support bound are proved. What remains is the orbit-disjointness halving and the induction over records.
+1. The decay of the semiclassical circuit (Part L). The evaluator, the support bound and the orbit disjointness are proved. What remains is the induction over records.
 2. A statement about the final outcome distribution with round-to-nearest (Part B). State it with no renormalisation of the state: read the probability of outcome `o` as the ratio of `Σ_s |C[o,s]|²` to the total mass. Every grid amplitude is `(p + qi)/2^b` with `p` and `q` integers, so each term is rational with denominator `4^b` and the ratio is an exact rational. No real number enters. Rescaling the state to unit norm instead would divide grid points by the irrational `λ`, which leaves the grid and defeats the purpose. Part J now provides that framework, proved: scale invariance, exact integer masses, and the threshold at which round-to-nearest deletes an amplitude. What remains is the size of each Fourier peak of the exact output, from ForShor's estimates in `Shor_correct`. That is the hard half.
 3. A bounded exponent on the lowered circuit. This needs Part E's locality argument for every `LowGate`.
 4. An exact gate count at 2048 bits in Lean. This would turn Part D into a number.
