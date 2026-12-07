@@ -16,6 +16,7 @@ Build: `lake build Precision`.
 | `SchmidtRank.lean` | The entanglement that Shor needs |
 | `Blocked.lean` | Shor's state is not a product of small blocks |
 | `PhaseRes.lean` | Finite phase resolution bounds the modulus |
+| `Ratio.lean` | Outcome probabilities without renormalisation |
 
 Every theorem below depends only on the axioms `propext`, `Classical.choice` and `Quot.sound`. No file contains `sorry`.
 
@@ -33,6 +34,7 @@ The answer depends on the type of precision.
 | D | **Floating point, lowered circuit.** One rounding per elementary gate. | Success probability is **at least a quarter** of the exact bound. | About `(2 + ε) · log₂ n` bits. No exact number, because ForShor does not count the gates at 2048 bits in Lean. |
 | E | **Floating point, bounded exponent.** Values below `2^-E` become zero. | Success probability is **at least half** of the exact bound. | `b = 26` and `E ≈ 3100`, a 12-bit exponent field |
 | I | **Finite phase resolution.** The phases form a group of `k` elements. | The exact circuit needs `2^m ∣ k`, so `N² < k`. | A 500-bit phase resolution caps the modulus at about 250 bits |
+| J | **Grid, read as ratios.** No renormalisation. | Outcome probabilities are exact quotients of natural numbers. The distribution itself is open. | Integer arithmetic only |
 | F | **Exact arithmetic.** No rounding. | Every amplitude of every ForShor circuit is an **algebraic number**. The final state of Shor needs exactly the field `ℚ(ω(2^m))`. `ℚ(i)` is **not** enough. | No rounding. Each amplitude has a closed form of `O(m)` bits. |
 
 So "exact ℂ against finite bits" is the wrong split. The real split is absolute precision against relative precision.
@@ -176,6 +178,21 @@ For RSA moduli, the order usually has a prime factor of hundreds of bits. This i
 
 Item 5 is about the state before the inverse QFT, at one step of the computation. The Jozsa–Linden condition must hold at every step, so one bad step is sufficient to break it. Lean does not prove the simulation theorem itself.
 
+## Part J: probabilities without renormalisation (`Ratio.lean`)
+
+Part B leaves the state unnormalised: the round-to-nearest run is `λ` times the exact run, rounded once, and `λ ≠ 1`. Rescaling the state back to unit norm would divide grid points by the irrational `λ`, which leaves the grid at once. That move puts the continuum back into a theory built to avoid it. Part J takes the other route and reads the probability of an outcome as a ratio: the mass of that outcome over the total mass.
+
+1. `ratioProb_smul`. The ratio does not change when the state is scaled by any nonzero complex number. So no state is ever renormalised, and no irrational factor is needed.
+2. `sum_ratioProb`. The ratios over all outcomes of a register add up to `1`, for any nonzero state.
+3. `norm_sq_grid_nat` and `probMeas_grid_nat`. On a grid state, the total mass and the mass of each outcome are natural numbers divided by `4^b`.
+4. `ratioProb_eq_div_nat`. So every outcome probability is a quotient of two natural numbers. No real number is needed to state it or to store it.
+5. `ratioProb_nearest_rational`. In particular, every outcome probability of the round-to-nearest run of the ideal circuit is such a quotient.
+6. `roundN_eq_zero_of_lt`. Round to nearest deletes every amplitude whose real and imaginary parts are both below half a grid step. So the last rounding of Part B is a filter. In `λ · ψ` with `λ ≥ 2^-b · √2^m`, an amplitude survives only when `|ψ|` is at least about `2^(-m/2)`. Shor's peaks are about `1/r`, and `r < 2^(m/2)`, so the peaks survive and most of the rest is deleted.
+
+So a machine whose amplitudes lie on the grid can report exact outcome probabilities with integer arithmetic alone. The cost is that the total mass drifts from `1`, which Part B measures: above `2b` qubits it exceeds `1`. The drift is unobservable, because every observable probability is a ratio.
+
+What is still open is the distribution itself. A bound on how far the surviving mass moves needs the size of each amplitude of the exact output, not just its norm. `nClass_bounds` in `Blocked.lean` is one ingredient. The residue classes differ in size by at most one. So the Schmidt spectrum of Part G is flat, and the entanglement entropy is `log₂ r` minus a negligible amount.
+
 ## Part I: finite phase resolution (`PhaseRes.lean`)
 
 Parts A to E put a grid on the amplitudes and then bound an error. Part I asks a question with no error bound and no real number in it. Let the phases a machine can hold form a finite group. Every root of unity among its amplitudes is then a `k`-th root of unity, for a single `k`. How large can the modulus be?
@@ -225,8 +242,8 @@ ForShor's own `Shor_correct_approx_lowered` is also a precision result of the re
 ## Possible next steps
 
 1. The semiclassical circuit (see above).
-2. A statement about the final outcome distribution with round-to-nearest (Part B). State it with no renormalisation of the state: read the probability of outcome `o` as the ratio of `Σ_s |C[o,s]|²` to the total mass. Every grid amplitude is `(p + qi)/2^b` with `p` and `q` integers, so each term is rational with denominator `4^b` and the ratio is an exact rational. No real number enters. Rescaling the state to unit norm instead would divide grid points by the irrational `λ`, which leaves the grid and defeats the purpose. Part B already gives `C = round(λ · C_exact)`, so what remains is the size of each Fourier peak of the exact output.
+2. A statement about the final outcome distribution with round-to-nearest (Part B). State it with no renormalisation of the state: read the probability of outcome `o` as the ratio of `Σ_s |C[o,s]|²` to the total mass. Every grid amplitude is `(p + qi)/2^b` with `p` and `q` integers, so each term is rational with denominator `4^b` and the ratio is an exact rational. No real number enters. Rescaling the state to unit norm instead would divide grid points by the irrational `λ`, which leaves the grid and defeats the purpose. Part J now provides that framework, proved: scale invariance, exact integer masses, and the threshold at which round-to-nearest deletes an amplitude. What remains is the size of each Fourier peak of the exact output, from ForShor's estimates in `Shor_correct`. That is the hard half.
 3. A bounded exponent on the lowered circuit. This needs Part E's locality argument for every `LowGate`.
 4. An exact gate count at 2048 bits in Lean. This would turn Part D into a number.
 5. The field of the final state when the order `r` is a power of two (Part F).
-6. The entanglement entropy across the cut, not only the Schmidt rank (Part G). The class sizes differ by at most one, so the entropy is close to `log₂ r`.
+6. The entanglement entropy across the cut, not only the Schmidt rank (Part G). `nClass_bounds` proves the combinatorial half: the class sizes differ by at most one. What remains is to identify the squared Schmidt coefficients with the class sizes over `Q`, and then a definition of entropy, which needs a logarithm.

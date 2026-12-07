@@ -220,6 +220,27 @@ theorem prime_dvd_le_of_factor {r p : ℕ} (hr : 0 < r) (hrm : r ≤ 2 ^ m)
 
 end Groups
 
+/-! ## The sizes of the residue classes
+
+The squared Schmidt coefficients of Shor's state before the inverse QFT are the class sizes
+over `Q` (`SchmidtRank.lean` gives the rank, which is the number of classes). The sizes
+differ by at most one, so the spectrum is flat and the entanglement entropy is `log₂ r`
+minus a negligible amount. The statement below is the combinatorial half, with no
+logarithm in it. -/
+
+theorem nClass_bounds {Q r k : ℕ} (hr : 0 < r) (hk : k < r) :
+    Q / r ≤ nClass Q r k ∧ nClass Q r k ≤ Q / r + 1 := by
+  have hdm := Nat.div_add_mod Q r
+  have hml := Nat.mod_lt Q hr
+  refine ⟨Nat.div_le_div_right (by omega), ?_⟩
+  have hlt : nClass Q r k < Q / r + 2 := by
+    unfold nClass
+    rw [Nat.div_lt_iff_lt_mul hr]
+    have hexp : (Q / r + 2) * r = r * (Q / r) + 2 * r := by ring
+    rw [hexp]
+    omega
+  omega
+
 /-! ## Products over blocks -/
 
 section Blocks
