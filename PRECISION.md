@@ -250,7 +250,7 @@ ForShor also proves a semiclassical circuit (`Implementation/Readout/`). It uses
 3. `MInCube` and `mInCube_readoutRounds`. Every branch of the rounded run stays supported on basis states that agree with the input outside the data register and the control qubit.
 4. `card_support_semiclassicalIdeal_le`. So every branch has at most `2^(n+1)` nonzero amplitudes, with `n` the width of the data register.
 
-Item 4 is what a precision argument needs. A branch of norm `λ` spread over at most `2^(n+1)` basis states has an amplitude of at least `λ / 2^((n+1)/2)`, and that is the quantity an absolute floor compares against its grid step.
+Item 4 is what a precision argument needs. Take a branch of norm `λ` spread over at most `2^(n+1)` basis states. It has an amplitude of at least `λ / 2^((n+1)/2)`. An absolute floor compares that quantity against its grid step.
 
 **The decay is still open.** After `t` rounds a typical record has probability about `2^-t`, so its branch has norm about `2^(-t/2)`. The branch lives on the orbit of `a`, of size `r`, so its largest amplitude is about `2^(-t/2)/√r`. That falls below a `b`-bit grid step at about `t = 2b - log₂ r` rounds. The coherent circuit needs `m > 2b`. So the semiclassical circuit is expected to die a little earlier, and not dramatically earlier.
 
