@@ -287,7 +287,12 @@ Item 15 takes the per-round disjointness as a hypothesis, `RoundDisjoint`. That 
 
 Step 19 needs the multiplication's guard to hold, so every `S j` must consist of residues below `N`. That is a hypothesis of items 20 to 22.
 
-**What is left** is the arithmetic of the concrete sets: identifying `S j` with `{a^(k · 2^(m-j)) mod N : k < 2^j}` by an induction on exponent sets, so that `pow_mod_ne_of_msb` discharges the disjointness directly. That is the last gap in Part L.
+23. `expSet` and `expMult`. The concrete family: `expSet a N m j = {a^(k · 2^(m-j)) mod N : k < 2^j}`, and `expMult a N m j = a^(2^(m-1-j)) mod N`, which are what ForShor's readout builds.
+24. `expSet_succ`. The recursion holds for `j < m`: round `j` splits the even multiples from the odd ones. It fails for `j ≥ m`, which is why items 20 to 22 take the recursion only for `j < t`.
+25. `expSet_disjoint` and `coprime_expMult`. The disjointness comes from `pow_mod_ne_of_msb`, and the multiplier is coprime to `N`.
+26. `truncated_semiclassical_eq_zero`. **Part L for ForShor's own circuit.** Take an odd order and truncation to `b` bits. Then every branch of the rounded semiclassical readout is exactly zero, once the amplitude bound halves past one grid step and the order is large enough for the first `t` rounds.
+
+So Part L is closed. It carries two hypotheses that the argument needs rather than assumes. The order is odd, which the most-significant-first multiplier order forces. And `2^t ≤ r`, which is the regime where the halving runs at all.
 
 Proving the halving per round needs the supports of `ψ` and of `a^(2^j) · ψ` to be disjoint. A maximum-amplitude bound alone gives no decay: the second Hadamard of a round can raise an amplitude by `√2`, and the projector only deletes.
 
@@ -317,10 +322,9 @@ ForShor's own `Shor_correct_approx_lowered` is also a precision result of the re
 
 ## Possible next steps
 
-1. Finish Part L. Identify `S j` with `{a^(k · 2^(m-j)) mod N : k < 2^j}` by an induction on exponent sets. Then check the recursion `S (j+1) = S j ∪ mult j · S j` for ForShor's multipliers `mult j = a^(2^(m-1-j)) mod N`. With those, `pow_mod_ne_of_msb` discharges the disjointness, and `truncated_modMulRounds_eq_zero` applies to ForShor's own circuit. The statement carries the hypothesis that the order is odd, which the most-significant-first multiplier order needs.
-2. A bound on the height of the amplitudes, rather than on the phases (Part I). Amplitudes allowed to be algebraic but with bounded numerator, denominator or degree. Shor's amplitudes are `2^-m` times sums of roots of unity, so their height grows with `m`, and a height bound should again cap the modulus. This model is in none of the parts above.
-3. A statement about the final outcome distribution with round-to-nearest (Part B). Read the probability of outcome `o` as the ratio of `Σ_s |C[o,s]|²` to the total mass, with no renormalisation of the state. Every grid amplitude is `(p + qi)/2^b` with `p` and `q` integers. So the ratio is an exact rational, and no real number enters. Part J provides that framework, proved. What remains is the size of each Fourier peak of the exact output, from ForShor's estimates in `Shor_correct`. Those are `private`, so they have to be re-derived first. That is the hard half.
-4. Replace the odd-order hypothesis of Part L by a 2-adic refinement. The halving survives while the odd part of `r` is large enough. The criterion then names the odd part of `r` rather than `r` itself.
-5. A bounded exponent on the lowered circuit. This needs Part E's locality argument for every `LowGate`.
-6. An exact gate count at 2048 bits in Lean. This would turn Part D into a number.
-7. The entropy as a number (Part G items 5 to 7 give the full spectrum). All that remains is a definition of entropy, which needs a logarithm.
+1. A bound on the height of the amplitudes, rather than on the phases (Part I). Amplitudes allowed to be algebraic but with bounded numerator, denominator or degree. Shor's amplitudes are `2^-m` times sums of roots of unity, so their height grows with `m`, and a height bound should again cap the modulus. This model is in none of the parts above.
+2. A statement about the final outcome distribution with round-to-nearest (Part B). Read the probability of outcome `o` as the ratio of `Σ_s |C[o,s]|²` to the total mass, with no renormalisation of the state. Every grid amplitude is `(p + qi)/2^b` with `p` and `q` integers. So the ratio is an exact rational, and no real number enters. Part J provides that framework, proved. What remains is the size of each Fourier peak of the exact output, from ForShor's estimates in `Shor_correct`. Those are `private`, so they have to be re-derived first. That is the hard half.
+3. Replace the odd-order hypothesis of Part L by a 2-adic refinement. The halving survives while the odd part of `r` is large enough. The criterion then names the odd part of `r` rather than `r` itself.
+4. A bounded exponent on the lowered circuit. This needs Part E's locality argument for every `LowGate`.
+5. An exact gate count at 2048 bits in Lean. This would turn Part D into a number.
+6. The entropy as a number (Part G items 5 to 7 give the full spectrum). All that remains is a definition of entropy, which needs a logarithm.

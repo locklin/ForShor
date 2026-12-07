@@ -238,21 +238,22 @@ noncomputable def modMulRounds (mult : ℕ → ℕ) (N : ℕ) (data : Reg) (c : 
 theorem dataIn_readoutRounds {R : State → State} {data : Reg} {c N : ℕ}
     (hOK : DataOK R data c N) (mult : ℕ → ℕ) (hcop : ∀ j, Nat.Coprime (mult j) N)
     (S : ℕ → Finset ℕ) (hSN : ∀ j, ∀ v ∈ S j, v < N)
-    (hSsucc : ∀ j, S (j + 1) = S j ∪ (S j).image (fun v => mult j * v % N))
     (ψ0 : MState qs) (hinit : ∀ rec, DataIn data (S 0) (ψ0 rec)) :
-    ∀ (t : ℕ) (rec : Record),
+    ∀ (t : ℕ), (∀ j < t, S (j + 1) = S j ∪ (S j).image (fun v => mult j * v % N)) →
+      ∀ rec : Record,
       DataIn data (S t) (evalMR R (readoutRounds (modMulRounds mult N data c) c t) ψ0 rec)
-  | 0, rec => by
+  | 0, _, rec => by
       show DataIn data (S 0) (evalR R Gate.id (ψ0 rec))
       exact hinit rec
-  | t + 1, rec => by
-      have hIH := dataIn_readoutRounds hOK mult hcop S hSN hSsucc ψ0 hinit t
+  | t + 1, hSsucc, rec => by
+      have hIH := dataIn_readoutRounds hOK mult hcop S hSN ψ0 hinit t
+        (fun j hj => hSsucc j (by omega))
       by_cases hrec : rec = []
       · subst hrec
         rw [evalMR_readoutRounds_nil]
         intro β hβ
         simp at hβ
-      · rw [evalMR_readoutRounds_succ R c _ t ψ0 rec hrec, hSsucc t]
+      · rw [evalMR_readoutRounds_succ R c _ t ψ0 rec hrec, hSsucc t (by omega)]
         have h1 := sliceIn_roundPre hOK mult t (hcop t) (hSN t) rec.dropLast
           (hIH rec.dropLast)
         have h2 := dataIn_hadamard_of_sliceIn hOK.hc h1
@@ -268,14 +269,15 @@ image under the round's multiplier, the hypothesis of `Decay.ampAbs_readoutRound
 theorem roundDisjoint_of_dataIn {R : State → State} {data : Reg} {c N : ℕ}
     (hOK : DataOK R data c N) (mult : ℕ → ℕ) (hcop : ∀ j, Nat.Coprime (mult j) N)
     (S : ℕ → Finset ℕ) (hSN : ∀ j, ∀ v ∈ S j, v < N)
-    (hSsucc : ∀ j, S (j + 1) = S j ∪ (S j).image (fun v => mult j * v % N))
     (ψ0 : MState qs) (hinit : ∀ rec, DataIn data (S 0) (ψ0 rec)) (t : ℕ)
+    (hSsucc : ∀ j < t, S (j + 1) = S j ∪ (S j).image (fun v => mult j * v % N))
     (hdisj : ∀ j < t, _root_.Disjoint (S j) ((S j).image (fun v => mult j * v % N))) :
     RoundDisjoint R c (modMulRounds mult N data c) ψ0 t := by
   intro j hj rec
   refine sliceIn_qDisjoint hOK.hc (hdisj j hj) ?_
   exact sliceIn_roundPre hOK mult j (hcop j) (hSN j) rec
-    (dataIn_readoutRounds hOK mult hcop S hSN hSsucc ψ0 hinit j rec)
+    (dataIn_readoutRounds hOK mult hcop S hSN ψ0 hinit j
+      (fun i hi => hSsucc i (by omega)) rec)
 
 /-- The side conditions of `Decay.RoundOK` hold for truncation and these multipliers. -/
 theorem roundOK_roundState (b : ℕ) (mult : ℕ → ℕ) (N : ℕ) (data : Reg) (c : ℕ) :
@@ -293,19 +295,119 @@ past one grid step, given only the arithmetic disjointness of the data sets. -/
 theorem truncated_modMulRounds_eq_zero {b : ℕ} {data : Reg} {c N : ℕ}
     (hOK : DataOK (Precision.roundState b) data c N) (mult : ℕ → ℕ)
     (hcop : ∀ j, Nat.Coprime (mult j) N) (S : ℕ → Finset ℕ) (hSN : ∀ j, ∀ v ∈ S j, v < N)
-    (hSsucc : ∀ j, S (j + 1) = S j ∪ (S j).image (fun v => mult j * v % N))
     {M : ℝ} (hM0 : 0 ≤ M) (t : ℕ) (ψ0 : MState qs)
     (hamp : ∀ rec, AmpAbs M (ψ0 rec)) (hfr : ∀ rec, Fresh c (ψ0 rec))
     (hinit : ∀ rec, DataIn data (S 0) (ψ0 rec))
+    (hSsucc : ∀ j < t, S (j + 1) = S j ∪ (S j).image (fun v => mult j * v % N))
     (hdisj : ∀ j < t, _root_.Disjoint (S j) ((S j).image (fun v => mult j * v % N)))
     (hlt : M / 2 ^ t < 1 / 2 ^ b) (rec : Record) :
     Precision.roundState b (evalMR (Precision.roundState b)
       (readoutRounds (modMulRounds mult N data c) c t) ψ0 rec) = 0 :=
   truncated_readoutRounds_eq_zero b (roundOK_roundState b mult N data c) c hM0 t ψ0 hamp hfr
-    (roundDisjoint_of_dataIn hOK mult hcop S hSN hSsucc ψ0 hinit t hdisj) hlt rec
+    (roundDisjoint_of_dataIn hOK mult hcop S hSN ψ0 hinit t hSsucc hdisj) hlt rec
 
 #print axioms dataIn_readoutRounds
 #print axioms truncated_modMulRounds_eq_zero
+
+/-! ## The concrete sets of ForShor's circuit
+
+ForShor's readout multiplies by `a^(2^(m-1-j))` at round `j`, so after `j` rounds the
+accumulated exponents are the multiples of `2^(m-j)` below `2^m`. -/
+
+/-- The residues the data register can hold after `j` rounds of the real circuit. -/
+noncomputable def expSet (a N m j : ℕ) : Finset ℕ :=
+  (Finset.range (2 ^ j)).image (fun k => a ^ (k * 2 ^ (m - j)) % N)
+
+/-- The multiplier of round `j`. -/
+def expMult (a N m : ℕ) : ℕ → ℕ := fun j => a ^ 2 ^ (m - 1 - j) % N
+
+theorem expSet_lt {a N m j : ℕ} (hN : 0 < N) : ∀ v ∈ expSet a N m j, v < N := by
+  intro v hv
+  obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp hv
+  exact Nat.mod_lt _ hN
+
+theorem pow_mul_mod (a N e f : ℕ) : (a ^ f % N) * (a ^ e % N) % N = a ^ (e + f) % N := by
+  rw [Nat.mod_mul_mod, Nat.mul_mod_mod, pow_add, mul_comm]
+
+/-- **The recursion.** Round `j` splits the even and the odd multiples. -/
+theorem expSet_succ (a N m : ℕ) {j : ℕ} (hj : j < m) :
+    expSet a N m (j + 1)
+      = expSet a N m j ∪ (expSet a N m j).image (fun v => expMult a N m j * v % N) := by
+  have hpow : 2 ^ (m - j) = 2 * 2 ^ (m - 1 - j) := two_pow_succ_sub m j hj
+  have hmj : m - (j + 1) = m - 1 - j := by omega
+  ext v
+  simp only [expSet, expMult, Finset.mem_union, Finset.mem_image, Finset.mem_range, hmj]
+  constructor
+  · rintro ⟨k, hk, rfl⟩
+    rcases Nat.even_or_odd k with ⟨k', rfl⟩ | ⟨k', rfl⟩
+    · refine Or.inl ⟨k', by omega, ?_⟩
+      congr 1
+      rw [hpow]
+      ring
+    · refine Or.inr ⟨a ^ (k' * 2 ^ (m - j)) % N, ⟨k', by omega, rfl⟩, ?_⟩
+      rw [pow_mul_mod]
+      congr 1
+      rw [hpow]
+      ring
+  · rintro (⟨k', hk', rfl⟩ | ⟨w, ⟨k', hk', rfl⟩, rfl⟩)
+    · refine ⟨2 * k', by omega, ?_⟩
+      congr 1
+      rw [hpow]
+      ring
+    · refine ⟨2 * k' + 1, by omega, ?_⟩
+      rw [pow_mul_mod]
+      congr 1
+      rw [hpow]
+      ring
+
+/-- **The disjointness**, from `Orbit.pow_mod_ne_of_msb`. -/
+theorem expSet_disjoint (inst : ShorOrderFindingInstance) {m j : ℕ}
+    (hodd : Odd (ord inst.a inst.N inst.coprime)) (hj : j < m)
+    (hr : 2 ^ (j + 1) ≤ ord inst.a inst.N inst.coprime) :
+    _root_.Disjoint (expSet inst.a inst.N m j)
+      ((expSet inst.a inst.N m j).image
+        (fun v => expMult inst.a inst.N m j * v % inst.N)) := by
+  rw [Finset.disjoint_right]
+  intro v hv hv'
+  obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp hv
+  obtain ⟨k', hk', rfl⟩ := Finset.mem_image.mp hw
+  obtain ⟨k, hk, hkeq⟩ := Finset.mem_image.mp hv'
+  rw [expMult, pow_mul_mod] at hkeq
+  exact pow_mod_ne_of_msb inst hodd hj (Finset.mem_range.mp hk) (Finset.mem_range.mp hk')
+    hr hkeq
+
+theorem coprime_expMult (inst : ShorOrderFindingInstance) (m j : ℕ) :
+    Nat.Coprime (expMult inst.a inst.N m j) inst.N := by
+  have hcop : Nat.Coprime inst.a inst.N :=
+    (Nat.coprime_iff_gcd_eq_one).2 inst.coprime
+  have h1 : Nat.Coprime (inst.a ^ 2 ^ (m - 1 - j)) inst.N := Nat.Coprime.pow_left _ hcop
+  show Nat.gcd (inst.a ^ 2 ^ (m - 1 - j) % inst.N) inst.N = 1
+  rw [← Nat.gcd_rec]
+  exact h1.symm
+
+/-- **Part L for ForShor's own circuit.** With an odd order, under truncation to `b` bits
+every branch of the rounded semiclassical readout is exactly zero, once the amplitude bound
+halves past one grid step and the order is large enough for the first `t` rounds. -/
+theorem truncated_semiclassical_eq_zero {b : ℕ} (inst : ShorOrderFindingInstance)
+    {data : Reg} {c m : ℕ} (hOK : DataOK (Precision.roundState b) data c inst.N)
+    (hodd : Odd (ord inst.a inst.N inst.coprime)) {M : ℝ} (hM0 : 0 ≤ M) (t : ℕ) (htm : t ≤ m)
+    (hr : 2 ^ t ≤ ord inst.a inst.N inst.coprime) (ψ0 : MState qs)
+    (hamp : ∀ rec, AmpAbs M (ψ0 rec)) (hfr : ∀ rec, Fresh c (ψ0 rec))
+    (hinit : ∀ rec, DataIn data (expSet inst.a inst.N m 0) (ψ0 rec))
+    (hlt : M / 2 ^ t < 1 / 2 ^ b) (rec : Record) :
+    Precision.roundState b (evalMR (Precision.roundState b)
+      (readoutRounds (modMulRounds (expMult inst.a inst.N m) inst.N data c) c t) ψ0 rec)
+      = 0 := by
+  have hN : 0 < inst.N := by have := inst.range; omega
+  refine truncated_modMulRounds_eq_zero hOK (expMult inst.a inst.N m)
+    (fun j => coprime_expMult inst m j) (expSet inst.a inst.N m)
+    (fun _ => expSet_lt hN) hM0 t ψ0 hamp hfr hinit
+    (fun j hj => expSet_succ inst.a inst.N m (by omega))
+    (fun j hj => expSet_disjoint inst hodd (by omega)
+      (le_trans (Nat.pow_le_pow_right (by norm_num) (by omega : j + 1 ≤ t)) hr)) hlt rec
+
+#print axioms expSet_succ
+#print axioms truncated_semiclassical_eq_zero
 
 #print axioms sliceIn_qDisjoint
 #print axioms sliceIn_roundPre
