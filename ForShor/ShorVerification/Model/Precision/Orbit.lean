@@ -112,6 +112,72 @@ theorem orbitPrefix_disjoint (t : ℕ)
   obtain ⟨e, he, heq⟩ := mem_orbitPrefix.mp hs'
   exact pow_mod_ne_of_lt_pow inst he (Finset.mem_range.mp he') hr heq
 
+/-! ## The order ForShor's circuit actually uses
+
+`Implementation/Readout/Statement.lean` builds the readout with the multipliers
+`a^(2^(m-1-j))`, so the most significant exponent bit comes first. After `t` rounds the
+accumulated exponents are then `{k · 2^(m-t) : k < 2^t}`, not `{e : e < 2^t}`, and round `t`
+shifts them by `2^(m-1-t)` rather than by `2^t`. The lemmas above do not apply to that
+order.
+
+They are not merely harder to apply: for the most-significant-first order the disjointness
+can genuinely fail when the order `r` is even. Writing `D = 2^(m-1-t)`, the collision
+condition is `D · (2k - 2k' - 1) ≡ 0 (mod r)`, and when `r` shares factors of two with `D`
+that congruence has solutions. For odd `r` the factor `D` is invertible, the condition
+becomes `2(k - k') ≡ 1 (mod r)`, and that is impossible because the left side is even and
+the range is too small. So the statement below assumes `r` is odd.
+-/
+
+theorem two_pow_succ_sub (m t : ℕ) (ht : t < m) : 2 ^ (m - t) = 2 * 2 ^ (m - 1 - t) := by
+  have h : m - t = (m - 1 - t) + 1 := by omega
+  rw [h, pow_succ]
+  ring
+
+/-- **Disjointness for the most-significant-first order, when the order is odd.** -/
+theorem pow_mod_ne_of_msb {m t k k' : ℕ} (hodd : Odd (ord inst.a inst.N inst.coprime))
+    (ht : t < m) (hk : k < 2 ^ t) (hk' : k' < 2 ^ t)
+    (hr : 2 ^ (t + 1) ≤ ord inst.a inst.N inst.coprime) :
+    inst.a ^ (k * 2 ^ (m - t)) % inst.N
+      ≠ inst.a ^ (k' * 2 ^ (m - t) + 2 ^ (m - 1 - t)) % inst.N := by
+  set r := ord inst.a inst.N inst.coprime
+  set D := 2 ^ (m - 1 - t) with hD
+  intro h
+  rw [pow_mod_eq_iff, two_pow_succ_sub m t ht] at h
+  -- pass to the integers
+  have hmod : (k * (2 * D)) % r = (k' * (2 * D) + D) % r := h
+  have hmodeq : Nat.ModEq r (k * (2 * D)) (k' * (2 * D) + D) := hmod
+  have hdvd : (r : ℤ) ∣ ((k' * (2 * D) + D : ℕ) : ℤ) - ((k * (2 * D) : ℕ) : ℤ) :=
+    hmodeq.dvd
+  have hfac : ((k' * (2 * D) + D : ℕ) : ℤ) - ((k * (2 * D) : ℕ) : ℤ)
+      = (D : ℤ) * (2 * (k' : ℤ) + 1 - 2 * (k : ℤ)) := by
+    push_cast
+    ring
+  rw [hfac] at hdvd
+  -- `r` is odd, so it is coprime to the power of two `D`
+  have h2r : ¬ (2 ∣ r) := by
+    obtain ⟨j, hj⟩ := hodd
+    omega
+  have hcop2 : Nat.Coprime r 2 :=
+    ((Nat.Prime.coprime_iff_not_dvd Nat.prime_two).mpr h2r).symm
+  have hcopD : Nat.Coprime r D := by
+    rw [hD]
+    exact Nat.Coprime.pow_right _ hcop2
+  have hcopZ : IsCoprime (r : ℤ) (D : ℤ) := Nat.isCoprime_iff_coprime.mpr hcopD
+  have hdvd2 : (r : ℤ) ∣ (2 * (k' : ℤ) + 1 - 2 * (k : ℤ)) :=
+    hcopZ.dvd_of_dvd_mul_left hdvd
+  -- the range is too small for a nonzero multiple
+  have hbound : |2 * (k' : ℤ) + 1 - 2 * (k : ℤ)| < (r : ℤ) := by
+    have h1 : (k : ℤ) < 2 ^ t := by exact_mod_cast hk
+    have h2 : (k' : ℤ) < 2 ^ t := by exact_mod_cast hk'
+    have h3 : (2 : ℤ) ^ (t + 1) ≤ (r : ℤ) := by exact_mod_cast hr
+    have h4 : (2 : ℤ) ^ (t + 1) = 2 * 2 ^ t := by ring
+    rw [abs_lt]
+    constructor <;> [skip; skip] <;> omega
+  have hzero := Int.eq_zero_of_abs_lt_dvd hdvd2 hbound
+  omega
+
+#print axioms pow_mod_ne_of_msb
+
 #print axioms pow_mod_ne_of_lt_pow
 #print axioms orbitPrefix_disjoint
 #print axioms pow_two_pow_mod_eq_one_iff
