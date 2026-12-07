@@ -18,6 +18,7 @@ Build: `lake build Precision`.
 | `PhaseRes.lean` | Finite phase resolution bounds the modulus |
 | `Ratio.lean` | Outcome probabilities without renormalisation |
 | `PowTwo.lean` | The field when the order is a power of two |
+| `Spectrum.lean` | The entanglement spectrum of Shor's state |
 
 Every theorem below depends only on the axioms `propext`, `Classical.choice` and `Quot.sound`. No file contains `sorry`.
 
@@ -161,6 +162,14 @@ A state of two registers `x` and `y` is `Σ_{t,s} C[t,s] |t⟩|s⟩`. Its Schmid
 
 For RSA-2048, the order `r` is typically close to `N`. So Shor must hold up to about `log₂ r ≈ 2000` bits of entanglement between the two registers. If physics limits coherent entanglement below that scale, Shor fails at that scale.
 
+`Spectrum.lean` gives the coefficients themselves, not only their number.
+
+5. `probMeas_data_preIQFT`. Measuring the data register of the state before the inverse QFT returns `a^k mod N` with probability exactly `nClass Q r k / Q`. These numbers are the squared Schmidt coefficients across the cut.
+6. `sum_probMeas_data`. They add up to `1` over the `r` values `k < r`. So no other data value carries any mass, which matches the rank of item 3.
+7. `probMeas_data_near_uniform`. With `nClass_bounds`, each coefficient lies between `⌊Q/r⌋/Q` and `(⌊Q/r⌋+1)/Q`. So each is within one part in `Q` of `1/r`, and the spectrum is flat.
+
+A flat spectrum of `r` values has entanglement entropy `log₂ r`. Writing that down needs a logarithm, which is the one real-valued object this folder otherwise keeps out of its statements. Items 5 to 7 are the part that rationals can express.
+
 A high Schmidt rank across one cut does not make a state hard to simulate. For example, `n` Bell pairs that cross a cut give rank `2^n`, but each pair is a separate two-qubit block. So items 1 to 4 show what the circuit needs. They do not show that a classical simulation is hard. Part H addresses the simulation condition.
 
 ## Part H: Shor's state is not a product of small blocks (`Blocked.lean`)
@@ -259,4 +268,4 @@ ForShor's own `Shor_correct_approx_lowered` is also a precision result of the re
 2. A statement about the final outcome distribution with round-to-nearest (Part B). State it with no renormalisation of the state: read the probability of outcome `o` as the ratio of `Σ_s |C[o,s]|²` to the total mass. Every grid amplitude is `(p + qi)/2^b` with `p` and `q` integers, so each term is rational with denominator `4^b` and the ratio is an exact rational. No real number enters. Rescaling the state to unit norm instead would divide grid points by the irrational `λ`, which leaves the grid and defeats the purpose. Part J now provides that framework, proved: scale invariance, exact integer masses, and the threshold at which round-to-nearest deletes an amplitude. What remains is the size of each Fourier peak of the exact output, from ForShor's estimates in `Shor_correct`. That is the hard half.
 3. A bounded exponent on the lowered circuit. This needs Part E's locality argument for every `LowGate`.
 4. An exact gate count at 2048 bits in Lean. This would turn Part D into a number.
-5. The entanglement entropy across the cut, not only the Schmidt rank (Part G). `nClass_bounds` proves the combinatorial half: the class sizes differ by at most one. What remains is to identify the squared Schmidt coefficients with the class sizes over `Q`, and then a definition of entropy, which needs a logarithm.
+5. The entropy as a number (Part G items 5 to 7 give the full spectrum). All that remains is a definition of entropy, which needs a logarithm.
