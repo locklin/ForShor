@@ -21,6 +21,7 @@ Build: `lake build Precision`.
 | `Spectrum.lean` | The entanglement spectrum of Shor's state |
 | `Semiclassical.lean` | Rounded evaluator and support bound for the readout circuit |
 | `Orbit.lean` | When a readout round can halve the amplitudes |
+| `Halving.lean` | Modulus bounds, and the halving of a readout round |
 
 Every theorem below depends only on the axioms `propext`, `Classical.choice` and `Quot.sound`. No file contains `sorry`.
 
@@ -253,7 +254,18 @@ ForShor also proves a semiclassical circuit (`Implementation/Readout/`). It uses
 
 Item 4 is what a precision argument needs. Take a branch of norm `λ` spread over at most `2^(n+1)` basis states. It has an amplitude of at least `λ / 2^((n+1)/2)`. An absolute floor compares that quantity against its grid step.
 
-**The decay is still open.** After `t` rounds a typical record has probability about `2^-t`, so its branch has norm about `2^(-t/2)`. The branch lives on the orbit of `a`, of size `r`, so its largest amplitude is about `2^(-t/2)/√r`. That falls below a `b`-bit grid step at about `t = 2b - log₂ r` rounds. The coherent circuit needs `m > 2b`. So the semiclassical circuit is expected to die a little earlier, and not dramatically earlier.
+`Halving.lean` supplies the decay of a single round. The right invariant is a bound on the **modulus** of each amplitude, not on its real and imaginary parts separately. A diagonal phase moves size between the two parts, so it raises a part-wise bound by `√2`, and the round's second Hadamard raises it by another `√2`. Those cancel the `1/√2` of the first Hadamard, which is why a part-wise bound gives no decay at all.
+
+9. `hadamard_apply`. The pointwise action of a Hadamard, with no freshness assumption: `(H_q ψ)(γ)` is `(ψ(γ[q:=0]) ± ψ(γ[q:=1]))/√2`, with the sign given by `γ q`.
+10. `AmpAbs` and its closure lemmas. A modulus bound survives truncation, permutations, diagonal phases and filtering.
+11. `QDisjoint` and `ampAbs_hadamard_of_qDisjoint`. A Hadamard on qubit `q` divides a modulus bound by `√2` whenever at most one of the two values of `q` carries an amplitude. `Fresh.qDisjoint` covers the first Hadamard of a round, because the control is fresh after the previous reset. Part L item 6 covers the second, because by then the two values of the control carry `ψ` and `a^(2^t) · ψ`.
+12. `ampAbs_round`. So one round takes a modulus bound `M` to `M/2`.
+
+**The criterion.** A ket starts at `M = 1`, so `M ≤ 2^-t` after `t` rounds, for as long as the disjointness of item 6 holds. That is about `log₂ r` rounds, after which `M` sits at about `1/r` and the halving stops. Truncation toward zero deletes an amplitude once its parts fall below `2^-b`, and a modulus bound below `2^-b` is enough. So the floor kills every branch when the order exceeds about `2^b`.
+
+That criterion names the order, not the width of a register, so it differs in kind from Part A's `m > 2b` for the coherent circuit. For an RSA modulus the order is typically close to `N`, so any `b` below about `log₂ N` is fatal.
+
+**What is left** is the induction over records: carrying `M ≤ 2^-t` and the support condition through the branch tree of `evalMR`.
 
 Proving the halving per round needs the supports of `ψ` and of `a^(2^j) · ψ` to be disjoint. A maximum-amplitude bound alone gives no decay: the second Hadamard of a round can raise an amplitude by `√2`, and the projector only deletes.
 
@@ -265,8 +277,6 @@ Proving the halving per round needs the supports of `ψ` and of `a^(2^j) · ψ` 
 8. `pow_two_pow_mod_eq_one_iff`. The multiplier of round `j` is the identity exactly when `r` divides `2^j`. For an order that is not a power of two this never happens, which is the same dividing condition as Part K.
 
 Disjointness of *subsets* does not follow from the multiplier moving every residue. With `r = 3` and support `{1, a}`, multiplying by `a` gives `{a, a²}`, which still meets the support at `a`. That is why items 6 and 7 are stated for the exponent ranges the circuit actually builds, and not for arbitrary subsets of the orbit.
-
-What is left is the induction over records: carrying the halving and the doubling support through the branch tree of `evalMR`.
 
 ## Relation to known results
 
