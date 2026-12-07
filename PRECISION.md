@@ -291,7 +291,8 @@ ForShor's own `Shor_correct_approx_lowered` is also a precision result of the re
 
 ## Possible next steps
 
-1. The decay of the semiclassical circuit (Part L). The evaluator, the support bound and the orbit disjointness are proved. What remains is the induction over records.
+1. The decay of the semiclassical circuit (Part L). The evaluator, the support bound, the orbit disjointness and the per-round halving are all proved. What remains is only the induction over records.
+6. A bound on the height of the amplitudes, rather than on the phases (Part I). Amplitudes allowed to be algebraic but with bounded numerator, denominator or degree. Shor's amplitudes are `2^-m` times sums of roots of unity, so their height grows with `m`, and a height bound should again cap the modulus. This model is in none of the parts above.
 2. A statement about the final outcome distribution with round-to-nearest (Part B). State it with no renormalisation of the state: read the probability of outcome `o` as the ratio of `Σ_s |C[o,s]|²` to the total mass. Every grid amplitude is `(p + qi)/2^b` with `p` and `q` integers, so each term is rational with denominator `4^b` and the ratio is an exact rational. No real number enters. Rescaling the state to unit norm instead would divide grid points by the irrational `λ`, which leaves the grid and defeats the purpose. Part J now provides that framework, proved: scale invariance, exact integer masses, and the threshold at which round-to-nearest deletes an amplitude. What remains is the size of each Fourier peak of the exact output, from ForShor's estimates in `Shor_correct`. That is the hard half.
 3. A bounded exponent on the lowered circuit. This needs Part E's locality argument for every `LowGate`.
 4. An exact gate count at 2048 bits in Lean. This would turn Part D into a number.
