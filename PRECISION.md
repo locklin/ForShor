@@ -22,6 +22,7 @@ Build: `lake build Precision`.
 | `Semiclassical.lean` | Rounded evaluator and support bound for the readout circuit |
 | `Orbit.lean` | When a readout round can halve the amplitudes |
 | `Halving.lean` | Modulus bounds, and the halving of a readout round |
+| `Decay.lean` | The decay carried through the branch tree |
 
 Every theorem below depends only on the axioms `propext`, `Classical.choice` and `Quot.sound`. No file contains `sorry`.
 
@@ -265,7 +266,16 @@ Item 4 is what a precision argument needs. Take a branch of norm `λ` spread ove
 
 That criterion names the order, not the width of a register, so it differs in kind from Part A's `m > 2b` for the coherent circuit. For an RSA modulus the order is typically close to `N`, so any `b` below about `log₂ N` is fatal.
 
-**What is left** is the induction over records: carrying `M ≤ 2^-t` and the support condition through the branch tree of `evalMR`.
+`Decay.lean` carries that through the branch tree of `evalMR`.
+
+13. `fresh_measureResetBranch`. A reset leaves the control at zero, so the next round's first Hadamard again acts on a fresh qubit. This is what makes the induction close.
+14. `ampAbs_round_branch`. One round on one branch, from `M` to `M / 2`.
+15. `ampAbs_readoutRounds`. After `t` rounds every branch is bounded by `M / 2^t`, and its control is fresh. The induction relates round `t + 1` at record `rec` to round `t` at `rec.dropLast`, which is also the record the round's feed-forward angle uses.
+16. `truncated_readoutRounds_eq_zero`. So under truncation toward zero, every branch of the run is exactly the zero vector once `M / 2^t` falls below `2^-b`.
+
+Item 15 takes the per-round disjointness as a hypothesis, `RoundDisjoint`. That is the honest division of labour: the induction is proved, and `Orbit.lean` is what discharges the hypothesis for a concrete circuit.
+
+**What is left** is only the bookkeeping that discharges `RoundDisjoint` for ForShor's circuit. It has to track, separately for each value of the control qubit, which residues the data register can hold: the `c = 0` slice keeps the old set and the `c = 1` slice holds its image under the round's multiplier, and Part L item 6 or the odd-order item above says those two are disjoint.
 
 Proving the halving per round needs the supports of `ψ` and of `a^(2^j) · ψ` to be disjoint. A maximum-amplitude bound alone gives no decay: the second Hadamard of a round can raise an amplitude by `√2`, and the projector only deletes.
 
