@@ -23,6 +23,7 @@ Build: `lake build Precision`.
 | `Orbit.lean` | When a readout round can halve the amplitudes |
 | `Halving.lean` | Modulus bounds, and the halving of a readout round |
 | `Decay.lean` | The decay carried through the branch tree |
+| `Residues.lean` | Which residues the data register can hold |
 
 Every theorem below depends only on the axioms `propext`, `Classical.choice` and `Quot.sound`. No file contains `sorry`.
 
@@ -275,7 +276,18 @@ That criterion names the order, not the width of a register, so it differs in ki
 
 Item 15 takes the per-round disjointness as a hypothesis, `RoundDisjoint`. That is the honest division of labour: the induction is proved, and `Orbit.lean` is what discharges the hypothesis for a concrete circuit.
 
-**What is left** is only the bookkeeping that discharges `RoundDisjoint` for ForShor's circuit. It has to track, separately for each value of the control qubit, which residues the data register can hold. The `c = 0` slice keeps the old set. The `c = 1` slice holds its image under the round's multiplier. Part L item 6, or the odd-order statement above, says those two sets are disjoint.
+`Residues.lean` discharges that hypothesis.
+
+17. `DataIn` and `SliceIn`. The residues the data register can hold, the second split by the value of the control qubit.
+18. `sliceIn_qDisjoint`. Disjoint slices make the control `QDisjoint`, which is what the halving consumes.
+19. `dataIn_hadamard`, `sliceIn_idealCtrlModMul`, `dataIn_hadamard_of_sliceIn`, `dataIn_measureResetBranch`. The transfer lemmas. A Hadamard on the control leaves the data alone. The controlled multiplication keeps the `c = 0` slice and multiplies the `c = 1` slice. The second Hadamard turns the two slices into a single union. The measurement and reset leave the data alone.
+20. `dataIn_readoutRounds`. So the whole run keeps `DataIn (S t)`, where `S (j+1) = S j ∪ mult j · S j`.
+21. `roundDisjoint_of_dataIn`. Hence `RoundDisjoint` holds, given only that each `S j` is disjoint from its image under `mult j`.
+22. `truncated_modMulRounds_eq_zero`. **Part L with no hypothesis about the state left.** Under truncation to `b` bits, every branch of the rounded run is exactly zero once the amplitude bound has halved past one grid step. The only remaining input is the arithmetic disjointness of the data sets, which `Orbit.lean` supplies.
+
+Step 19 needs the multiplication's guard to hold, so every `S j` must consist of residues below `N`. That is a hypothesis of items 20 to 22.
+
+**What is left** is the arithmetic of the concrete sets: identifying `S j` with `{a^(k · 2^(m-j)) mod N : k < 2^j}` by an induction on exponent sets, so that `pow_mod_ne_of_msb` discharges the disjointness directly. That is the last gap in Part L.
 
 Proving the halving per round needs the supports of `ψ` and of `a^(2^j) · ψ` to be disjoint. A maximum-amplitude bound alone gives no decay: the second Hadamard of a round can raise an amplitude by `√2`, and the projector only deletes.
 

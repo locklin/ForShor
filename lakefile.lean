@@ -142,4 +142,5 @@ lean_lib «Precision» where
     `ForShor.ShorVerification.Model.Precision.Semiclassical,
     `ForShor.ShorVerification.Model.Precision.Orbit,
     `ForShor.ShorVerification.Model.Precision.Halving,
-    `ForShor.ShorVerification.Model.Precision.Decay]
+    `ForShor.ShorVerification.Model.Precision.Decay,
+    `ForShor.ShorVerification.Model.Precision.Residues]
