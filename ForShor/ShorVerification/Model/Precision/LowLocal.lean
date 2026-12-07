@@ -201,11 +201,16 @@ theorem LocalLow.inCube {Q : Finset ℕ} {b0 : ModelBasis} {U : LowGate} (hU : L
   | seq _ _ ihU ihV => exact fun φ h => ihV _ (ihU φ h)
   | prim U hloc => exact fun φ h => hloc b0 φ h
 
+/-- Keeping every cube is the same as being local: instantiate the cube at a single ket. -/
+theorem LocalLow.localIn {Q : Finset ℕ} {U : LowGate} (hU : LocalLow Q U) :
+    LocalIn Q (evalLG U) := fun β γ hγ q hq =>
+  hU.inCube (b0 := β) (ket β) (inCube_ket Q β) γ hγ q hq
+
 /-- **Inverses.** The inverse of a local gate is local, by the inner-product argument of
 `Underflow.lean` and not by inverting any matrix. -/
-theorem localLow_adj {Q : Finset ℕ} {U : LowGate}
-    (hconj : LocalIn Q (evalLG U)) : LocalLow Q (LowGate.adj U) :=
-  LocalLow.prim _ fun _ _ h => hconj.symm_map h
+theorem LocalLow.adj {Q : Finset ℕ} {U : LowGate} (hU : LocalLow Q U) :
+    LocalLow Q (LowGate.adj U) :=
+  LocalLow.prim _ fun _ _ h => hU.localIn.symm_map h
 
 #print axioms LocalLow.inCube
 #print axioms inCube_evalLG_AddScaled

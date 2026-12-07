@@ -26,8 +26,8 @@ That is `iterate_dist_local`. The program induction then gives the same shape wi
 `LocalLowB` is `LocalLow` of `LowLocal.lean` with one more field on its primitives: that
 `evalRL` really is `gateCount` roundings after the gate. That equation holds by `rfl` for
 every concrete constructor, but `evalRL` is defined by matching on the gate, so it is stuck
-for a gate-valued variable and has to be carried. `localLowB_X`, `localLowB_Phase` and
-`localLowB_AddScaled` are worked instances; the others are identical.
+for a gate-valued variable and has to be carried. There is one `localLowB_*` instance per
+constructor, and `localLowB_adj` for inverses.
 
 ## What is left for the bounded-exponent statement
 
@@ -117,6 +117,55 @@ theorem localLowB_AddScaled {Q : Finset ℕ} {M : LowGateCostModel} (dst src : E
     LocalLowB Q M (LowGate.AddScaled dst src negSrc sh) :=
   LocalLowB.prim _ (fun _ _ => rfl) fun _ _ h =>
     inCube_evalLG_AddScaled dst src negSrc sh hr h
+
+theorem localLowB_H {Q : Finset ℕ} {M : LowGateCostModel} (q : ℕ) (hq : q ∈ Q) :
+    LocalLowB Q M (LowGate.H q) :=
+  LocalLowB.prim _ (fun _ _ => rfl) fun _ _ h => inCube_evalLG_H q hq h
+
+theorem localLowB_CNOT {Q : Finset ℕ} {M : LowGateCostModel} (ctrl target : ℕ)
+    (ht : target ∈ Q) : LocalLowB Q M (LowGate.CNOT ctrl target) :=
+  LocalLowB.prim _ (fun _ _ => rfl) fun _ _ h => inCube_evalLG_CNOT ctrl target ht h
+
+theorem localLowB_Toffoli {Q : Finset ℕ} {M : LowGateCostModel} (c₁ c₂ target : ℕ)
+    (ht : target ∈ Q) : LocalLowB Q M (LowGate.Toffoli c₁ c₂ target) :=
+  LocalLowB.prim _ (fun _ _ => rfl) fun _ _ h => inCube_evalLG_Toffoli c₁ c₂ target ht h
+
+theorem localLowB_ShiftL {Q : Finset ℕ} {M : LowGateCostModel} (r : ExtReg) (n : ℕ)
+    (hr : ∀ p ∈ r.active.qubits, p ∈ Q) : LocalLowB Q M (LowGate.ShiftL r n) :=
+  LocalLowB.prim _ (fun _ _ => rfl) fun _ _ h => inCube_evalLG_ShiftL r n hr h
+
+theorem localLowB_ShiftR {Q : Finset ℕ} {M : LowGateCostModel} (r : ExtReg) (n : ℕ)
+    (hr : ∀ p ∈ r.active.qubits, p ∈ Q) : LocalLowB Q M (LowGate.ShiftR r n) :=
+  LocalLowB.prim _ (fun _ _ => rfl) fun _ _ h => inCube_evalLG_ShiftR r n hr h
+
+theorem localLowB_Negate {Q : Finset ℕ} {M : LowGateCostModel} (r : ExtReg)
+    (hr : ∀ p ∈ r.active.qubits, p ∈ Q) : LocalLowB Q M (LowGate.Negate r) :=
+  LocalLowB.prim _ (fun _ _ => rfl) fun _ _ h => inCube_evalLG_Negate r hr h
+
+theorem localLowB_signExtend {Q : Finset ℕ} {M : LowGateCostModel} (r : ExtReg) (n : ℕ)
+    (hr : ∀ p ∈ (r.newBits n).qubits, p ∈ Q) : LocalLowB Q M (LowGate.signExtend r n) :=
+  LocalLowB.prim _ (fun _ _ => rfl) fun _ _ h => inCube_evalLG_signExtend r n hr h
+
+theorem localLowB_signDealloc {Q : Finset ℕ} {M : LowGateCostModel} (r : ExtReg) (n : ℕ)
+    (hr : ∀ p ∈ (r.newBits n).qubits, p ∈ Q) : LocalLowB Q M (LowGate.signDealloc r n) :=
+  LocalLowB.prim _ (fun _ _ => rfl) fun _ _ h => inCube_evalLG_signDealloc r n hr h
+
+theorem localLowB_RadixReverse {Q : Finset ℕ} {M : LowGateCostModel} (r : Reg) (m : ℕ)
+    (hr : ∀ p ∈ r.qubits, p ∈ Q) : LocalLowB Q M (LowGate.RadixReverse r m) :=
+  LocalLowB.prim _ (fun _ _ => rfl) fun _ _ h => inCube_evalLG_RadixReverse r m hr h
+
+theorem localLowB_zeroExtend {Q : Finset ℕ} {M : LowGateCostModel} (r : ExtReg) (n : ℕ) :
+    LocalLowB Q M (LowGate.zeroExtend r n) :=
+  LocalLowB.prim _ (fun _ _ => rfl) fun _ _ h => inCube_evalLG_zeroExtend r n h
+
+theorem localLowB_zeroDealloc {Q : Finset ℕ} {M : LowGateCostModel} (r : ExtReg) (n : ℕ) :
+    LocalLowB Q M (LowGate.zeroDealloc r n) :=
+  LocalLowB.prim _ (fun _ _ => rfl) fun _ _ h => inCube_evalLG_zeroDealloc r n h
+
+/-- **Inverses**, as in `LowLocal.LocalLow.adj`. -/
+theorem localLowB_adj {Q : Finset ℕ} {M : LowGateCostModel} {U : LowGate}
+    (hU : LocalLow Q U) : LocalLowB Q M (LowGate.adj U) :=
+  LocalLowB.prim _ (fun _ _ => rfl) fun _ _ h => hU.localIn.symm_map h
 
 /-! ## The program bound -/
 
