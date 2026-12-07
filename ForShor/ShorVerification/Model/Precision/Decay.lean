@@ -18,8 +18,8 @@ branch `rec.dropLast`. So the induction relates round `t + 1` at `rec` to round 
 
 `roundPre` names the state the second Hadamard acts on. The disjointness that the halving
 needs is a property of that state, so it appears here as the hypothesis `RoundDisjoint`.
-`Orbit.lean` is what discharges it for a concrete circuit, and `Orbit.pow_mod_ne_of_msb` is
-the form that ForShor's own multiplier order needs.
+`Orbit.lean` is what discharges it for a concrete circuit, and
+`Orbit.pow_mod_ne_of_msb_oddPart` is the form that ForShor's own multiplier order needs.
 
 ## The results
 

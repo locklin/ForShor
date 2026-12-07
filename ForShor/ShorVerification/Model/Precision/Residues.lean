@@ -39,8 +39,8 @@ Step 2 needs the multiplication's guard to hold, so `S` must consist of residues
 
 Only the arithmetic of the concrete sets. `dataIn_readoutRounds` and
 `roundDisjoint_of_dataIn` take the family `S` and its disjointness as given;
-`Orbit.pow_mod_ne_of_msb` is what supplies the disjointness for ForShor's own multiplier
-order, and identifying `S j` with `{a^(k · 2^(m-j)) mod N : k < 2^j}` is an induction on the
+`Orbit.pow_mod_ne_of_msb_oddPart` is what supplies the disjointness for ForShor's own
+multiplier order, and identifying `S j` with `{a^(k · 2^(m-j)) mod N : k < 2^j}` is an induction on the
 exponent sets that this file does not do.
 -/
 
