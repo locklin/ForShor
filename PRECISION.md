@@ -188,7 +188,7 @@ Part F needs the order `r` not to divide `2^m`, and Part I inherits that conditi
 3. `dvd_of_pow_eq_one`. That exception happens exactly when `2^(m-s)` divides `o`, where `r = 2^s`.
 4. `final_amplitude_mem_cyc_of_dvd`. So every amplitude of the exact final state lies in `ℚ(ω(2^s)) = ℚ(ω(r))`, a field of degree `r/2` instead of `2^(m-1)`.
 
-**The two cases are exhaustive.** The divisors of `2^m` are exactly the powers of two up to `2^m`. So either `r` does not divide `2^m`, and Part F item 7 applies and the state needs `ℚ(ω(2^m))`, or `r = 2^s` with `s ≤ m`, and Part K applies and the state lies in `ℚ(ω(r))`. Nothing else can happen.
+**The two cases are exhaustive.** The divisors of `2^m` are exactly the powers of two up to `2^m`. So exactly one of two cases holds. Either `r` does not divide `2^m`: then Part F item 7 applies, and the state needs `ℚ(ω(2^m))`. Or `r = 2^s` with `s ≤ m`: then Part K applies, and the state lies in `ℚ(ω(r))`.
 
 The algebraic obstruction of Part I therefore disappears when the order is a power of two. Such a machine can run the exact circuit at any modulus size, provided `r` divides `k`. So the bound `N² < k` is a statement about the generic case, not about every instance. A factoring algorithm cannot arrange this. The order is a property of `a` and `N`, and for an RSA modulus almost no base has an order that is a power of two. That last sentence is a remark, and Lean does not prove it.
 
