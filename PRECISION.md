@@ -275,7 +275,7 @@ That criterion names the order, not the width of a register, so it differs in ki
 
 Item 15 takes the per-round disjointness as a hypothesis, `RoundDisjoint`. That is the honest division of labour: the induction is proved, and `Orbit.lean` is what discharges the hypothesis for a concrete circuit.
 
-**What is left** is only the bookkeeping that discharges `RoundDisjoint` for ForShor's circuit. It has to track, separately for each value of the control qubit, which residues the data register can hold: the `c = 0` slice keeps the old set and the `c = 1` slice holds its image under the round's multiplier, and Part L item 6 or the odd-order item above says those two are disjoint.
+**What is left** is only the bookkeeping that discharges `RoundDisjoint` for ForShor's circuit. It has to track, separately for each value of the control qubit, which residues the data register can hold. The `c = 0` slice keeps the old set. The `c = 1` slice holds its image under the round's multiplier. Part L item 6, or the odd-order statement above, says those two sets are disjoint.
 
 Proving the halving per round needs the supports of `ψ` and of `a^(2^j) · ψ` to be disjoint. A maximum-amplitude bound alone gives no decay: the second Hadamard of a round can raise an amplitude by `√2`, and the projector only deletes.
 
